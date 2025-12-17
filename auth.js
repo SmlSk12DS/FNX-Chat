@@ -4,7 +4,8 @@ let isAdmin = false;
 let searchTimeout = null;
 let searchResults = [];
 
-// Инициализация
+// ================== ИНИЦИАЛИЗАЦИЯ ==================
+
 document.addEventListener('DOMContentLoaded', function() {
     initThemes();
     setupAuthListeners();
@@ -13,7 +14,8 @@ document.addEventListener('DOMContentLoaded', function() {
     setupRealTimeUpdates();
 });
 
-// Настройка тем
+// ================== ТЕМЫ ==================
+
 function initThemes() {
     const themes = [
         { id: 'red', name: 'Красный', colors: { primary: '#ff003c', bgDark: '#0a0a0a' }},
@@ -27,15 +29,17 @@ function initThemes() {
     ];
     
     const dropdown = document.getElementById('themesDropdown');
-    dropdown.innerHTML = '';
-    themes.forEach(theme => {
-        const option = document.createElement('div');
-        option.className = 'theme-option';
-        option.style.background = theme.colors.primary;
-        option.title = theme.name;
-        option.onclick = () => selectTheme(theme.id);
-        dropdown.appendChild(option);
-    });
+    if (dropdown) {
+        dropdown.innerHTML = '';
+        themes.forEach(theme => {
+            const option = document.createElement('div');
+            option.className = 'theme-option';
+            option.style.background = theme.colors.primary;
+            option.title = theme.name;
+            option.onclick = () => selectTheme(theme.id);
+            dropdown.appendChild(option);
+        });
+    }
     
     const savedTheme = localStorage.getItem('fnx_theme') || 'red';
     selectTheme(savedTheme);
@@ -63,10 +67,13 @@ function selectTheme(themeId) {
 
 function toggleThemes() {
     const dropdown = document.getElementById('themesDropdown');
-    dropdown.style.display = dropdown.style.display === 'grid' ? 'none' : 'grid';
+    if (dropdown) {
+        dropdown.style.display = dropdown.style.display === 'grid' ? 'none' : 'grid';
+    }
 }
 
-// Настройка поиска
+// ================== ПОИСК ==================
+
 function setupSearch() {
     const searchInput = document.getElementById('chatSearch');
     if (searchInput) {
@@ -88,54 +95,6 @@ function setupSearch() {
     }
 }
 
-// Реальное время обновлений
-function setupRealTimeUpdates() {
-    // Симулируем онлайн статусы
-    setInterval(() => {
-        if (currentUser) {
-            updateOnlineStatus();
-        }
-    }, 30000);
-    
-    // Обновляем последнее время активности
-    document.addEventListener('mousemove', updateUserActivity);
-    document.addEventListener('keypress', updateUserActivity);
-}
-
-function updateUserActivity() {
-    if (currentUser) {
-        currentUser.lastSeen = new Date().toISOString();
-        userDB.updateUser(currentUser.id, { lastSeen: currentUser.lastSeen });
-    }
-}
-
-function updateOnlineStatus() {
-    if (!currentUser) return;
-    
-    // Обновляем статус текущего пользователя
-    userDB.updateUser(currentUser.id, { 
-        isOnline: true,
-        lastSeen: new Date().toISOString()
-    });
-    
-    // Обновляем статусы других пользователей (симуляция)
-    const users = userDB.getAllUsers();
-    users.forEach(user => {
-        if (user.id !== currentUser.id) {
-            const lastSeen = new Date(user.lastSeen);
-            const now = new Date();
-            const diffMinutes = (now - lastSeen) / (1000 * 60);
-            
-            if (user.isOnline && diffMinutes > 5) {
-                userDB.updateUser(user.id, { isOnline: false });
-            } else if (!user.isOnline && diffMinutes < 1) {
-                userDB.updateUser(user.id, { isOnline: true });
-            }
-        }
-    });
-}
-
-// Выполнить поиск пользователей
 function performUserSearch(query) {
     showLoading(true);
     
@@ -153,7 +112,6 @@ function performUserSearch(query) {
     }, 500);
 }
 
-// Отобразить результаты поиска
 function displaySearchResults(results, query) {
     const activeSection = document.querySelector('.sidebar-section.active');
     if (!activeSection) return;
@@ -223,136 +181,8 @@ function displaySearchResults(results, query) {
         item.onclick = () => showUserProfile(user.id);
         list.appendChild(item);
     });
-    
-    // Добавляем кнопку "Показать все"
-    if (results.length > 5) {
-        const showAllBtn = document.createElement('div');
-        showAllBtn.style.cssText = `
-            text-align: center; padding: 10px; color: var(--primary); 
-            cursor: pointer; border-top: 1px solid var(--border); margin-top: 10px;
-        `;
-        showAllBtn.innerHTML = `<i class="fas fa-chevron-down"></i> Показать все результаты`;
-        showAllBtn.onclick = () => showAllSearchResults(results);
-        list.appendChild(showAllBtn);
-    }
 }
 
-// Показать все результаты поиска
-function showAllSearchResults(results) {
-    const modal = document.createElement('div');
-    modal.className = 'modal';
-    modal.style.cssText = `
-        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-        background: rgba(0, 0, 0, 0.9); z-index: 10000;
-        display: flex; align-items: center; justify-content: center;
-    `;
-    
-    modal.innerHTML = `
-        <div style="background: var(--bg-card); border-radius: 15px; width: 90%; max-width: 600px;
-                   border: 1px solid var(--border); max-height: 80vh; overflow: hidden;">
-            <div style="padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
-                <h3 style="color: var(--primary);">
-                    <i class="fas fa-search"></i> Результаты поиска (${results.length})
-                </h3>
-                <button onclick="this.parentElement.parentElement.parentElement.remove()" 
-                        style="background: none; border: none; color: var(--text-primary); font-size: 24px; cursor: pointer;">
-                    ×
-                </button>
-            </div>
-            <div style="padding: 20px; max-height: 60vh; overflow-y: auto;" id="searchResultsList">
-                <!-- Результаты будут добавлены здесь -->
-            </div>
-            <div style="padding: 15px 20px; border-top: 1px solid var(--border); text-align: center;">
-                <button onclick="exportSearchResults()" 
-                        style="background: var(--primary); color: white; border: none; 
-                               padding: 10px 20px; border-radius: 8px; cursor: pointer;">
-                    <i class="fas fa-download"></i> Экспорт результатов
-                </button>
-            </div>
-        </div>
-    `;
-    
-    document.body.appendChild(modal);
-    
-    const resultsList = document.getElementById('searchResultsList');
-    results.forEach((user, index) => {
-        const userItem = document.createElement('div');
-        userItem.style.cssText = `
-            display: flex; align-items: center; padding: 15px; 
-            border-radius: 10px; margin-bottom: 10px; background: rgba(255,255,255,0.03);
-            border: 1px solid var(--border); cursor: pointer; transition: all 0.3s;
-        `;
-        userItem.innerHTML = `
-            <div style="display: flex; align-items: center; width: 100%;">
-                <div style="width: 40px; height: 40px; border-radius: 50%; 
-                           background: linear-gradient(45deg, var(--primary), #ff3300);
-                           display: flex; align-items: center; justify-content: center;
-                           font-weight: 700; color: white; margin-right: 15px; font-size: 16px;">
-                    ${user.avatar}
-                </div>
-                <div style="flex: 1;">
-                    <div style="font-weight: 600; margin-bottom: 3px;">
-                        ${user.username}
-                        ${user.role === 'admin' ? '<span style="color: var(--primary); margin-left: 5px;"><i class="fas fa-crown"></i> Админ</span>' : ''}
-                        ${user.status === 'banned' ? '<span style="color: #ff003c; margin-left: 5px;"><i class="fas fa-ban"></i> Забанен</span>' : ''}
-                    </div>
-                    <div style="font-size: 12px; color: var(--text-secondary);">
-                        ${user.isOnline ? '<span style="color: #00ff00;"><i class="fas fa-circle"></i> онлайн</span>' : '<span style="color: #666;"><i class="fas fa-circle"></i> офлайн</span>'}
-                        ${user.email ? ` • ${user.email}` : ''}
-                        ${user.phone ? ` • ${user.phone}` : ''}
-                    </div>
-                    ${user.bio ? `<div style="font-size: 12px; color: var(--text-secondary); margin-top: 5px;">${user.bio}</div>` : ''}
-                </div>
-                <div style="display: flex; gap: 8px;">
-                    <button onclick="startChatWithSearchResult('${user.id}', '${user.username}', '${user.avatar}'); event.stopPropagation();" 
-                            style="background: var(--primary); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 12px;">
-                        <i class="fas fa-comment"></i> Чат
-                    </button>
-                    <button onclick="showUserProfile('${user.id}'); event.stopPropagation();" 
-                            style="background: rgba(255,255,255,0.1); color: white; border: 1px solid var(--border); padding: 8px; border-radius: 5px; cursor: pointer; font-size: 12px;">
-                        <i class="fas fa-user"></i>
-                    </button>
-                </div>
-            </div>
-        `;
-        
-        userItem.onclick = () => {
-            modal.remove();
-            showUserProfile(user.id);
-        };
-        
-        resultsList.appendChild(userItem);
-    });
-}
-
-// Экспорт результатов поиска
-function exportSearchResults() {
-    if (searchResults.length === 0) {
-        showNotification('Экспорт', 'Нет результатов для экспорта');
-        return;
-    }
-    
-    const exportData = {
-        query: document.getElementById('chatSearch').value,
-        results: searchResults,
-        exportDate: new Date().toISOString(),
-        total: searchResults.length
-    };
-    
-    const dataStr = JSON.stringify(exportData, null, 2);
-    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
-    
-    const exportFileDefaultName = `fnx_search_${Date.now()}.json`;
-    
-    const linkElement = document.createElement('a');
-    linkElement.setAttribute('href', dataUri);
-    linkElement.setAttribute('download', exportFileDefaultName);
-    linkElement.click();
-    
-    showNotification('Экспорт', `Экспортировано ${searchResults.length} результатов`);
-}
-
-// Очистить результаты поиска
 function clearSearchResults() {
     const lists = ['chatsList', 'contactsList', 'groupsList', 'channelsList'];
     
@@ -372,91 +202,113 @@ function clearSearchResults() {
     searchResults = [];
 }
 
-// Начать чат с найденным пользователем
-function startChatWithSearchResult(userId, username, avatar) {
-    const currentUser = userDB.getCurrentUser();
-    if (!currentUser) {
-        showNotification('Ошибка', 'Войдите в систему');
-        return;
-    }
+// ================== РЕАЛЬНОЕ ВРЕМЯ ==================
+
+function setupRealTimeUpdates() {
+    setInterval(() => {
+        if (currentUser) {
+            updateOnlineStatus();
+        }
+    }, 30000);
     
-    if (currentUser.id === userId) {
-        showNotification('Ошибка', 'Нельзя начать чат с самим собой');
-        return;
-    }
-    
-    const chat = userDB.getOrCreateChat(currentUser.id, userId);
-    if (chat) {
-        selectChat(chat.id, chat);
-        showNotification('Чат', `Начат чат с ${username}`);
-        clearSearchResults();
+    document.addEventListener('mousemove', updateUserActivity);
+    document.addEventListener('keypress', updateUserActivity);
+}
+
+function updateUserActivity() {
+    if (currentUser) {
+        currentUser.lastSeen = new Date().toISOString();
+        userDB.updateUser(currentUser.id, { lastSeen: currentUser.lastSeen });
     }
 }
 
-// Настройка обработчиков авторизации
+function updateOnlineStatus() {
+    if (!currentUser) return;
+    
+    userDB.updateUser(currentUser.id, { 
+        isOnline: true,
+        lastSeen: new Date().toISOString()
+    });
+    
+    const users = userDB.getAllUsers();
+    users.forEach(user => {
+        if (user.id !== currentUser.id) {
+            const lastSeen = new Date(user.lastSeen);
+            const now = new Date();
+            const diffMinutes = (now - lastSeen) / (1000 * 60);
+            
+            if (user.isOnline && diffMinutes > 5) {
+                userDB.updateUser(user.id, { isOnline: false });
+            } else if (!user.isOnline && diffMinutes < 1) {
+                userDB.updateUser(user.id, { isOnline: true });
+            }
+        }
+    });
+}
+
+// ================== АВТОРИЗАЦИЯ ==================
+
 function setupAuthListeners() {
-    // Форма входа
-    document.getElementById('loginForm').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const username = document.getElementById('loginUsername').value.trim();
-        const password = document.getElementById('loginPassword').value;
-        
-        if (!username || !password) {
-            showNotification('Ошибка', 'Заполните все поля');
-            return;
-        }
-        
-        login(username, password);
-    });
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+        loginForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            
+            if (!username || !password) {
+                showNotification('Ошибка', 'Заполните все поля');
+                return;
+            }
+            
+            login(username, password);
+        });
+    }
 
-    // Форма регистрации
-    document.getElementById('registerForm').addEventListener('submit', function(e) {
-        e.preventDefault();
-        const username = document.getElementById('regUsername').value.trim();
-        const password = document.getElementById('regPassword').value;
-        const confirmPassword = document.getElementById('regConfirmPassword').value;
-        
-        if (!username || !password) {
-            showNotification('Ошибка', 'Заполните все поля');
-            return;
-        }
-        
-        if (password !== confirmPassword) {
-            showNotification('Ошибка', 'Пароли не совпадают');
-            return;
-        }
-        
-        register(username, password);
-    });
-    
-    // Дополнительная форма регистрации
-    setupExtendedRegistration();
+    const registerForm = document.getElementById('registerForm');
+    if (registerForm) {
+        registerForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('regUsername').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const confirmPassword = document.getElementById('regConfirmPassword').value;
+            
+            if (!username || !password) {
+                showNotification('Ошибка', 'Заполните все поля');
+                return;
+            }
+            
+            if (password !== confirmPassword) {
+                showNotification('Ошибка', 'Пароли не совпадают');
+                return;
+            }
+            
+            register(username, password);
+        });
+    }
 }
 
-// Расширенная регистрация
-function setupExtendedRegistration() {
-    // Можно добавить дополнительные поля при необходимости
-}
-
-// Показать вкладку
 function showTab(tabName) {
-    document.querySelectorAll('.auth-tab').forEach(tab => {
-        tab.classList.remove('active');
-    });
-    document.querySelectorAll('.auth-form').forEach(form => {
-        form.classList.remove('active');
-    });
+    const loginForm = document.getElementById('loginForm');
+    const registerForm = document.getElementById('registerForm');
+    const loginTab = document.querySelector('.auth-tab:nth-child(1)');
+    const registerTab = document.querySelector('.auth-tab:nth-child(2)');
     
     if (tabName === 'login') {
-        document.querySelector('.auth-tab:nth-child(1)').classList.add('active');
-        document.getElementById('loginForm').classList.add('active');
+        loginForm.classList.add('active');
+        registerForm.classList.remove('active');
+        loginTab.classList.add('active');
+        registerTab.classList.remove('active');
     } else {
-        document.querySelector('.auth-tab:nth-child(2)').classList.add('active');
-        document.getElementById('registerForm').classList.add('active');
+        registerForm.classList.add('active');
+        loginForm.classList.remove('active');
+        registerTab.classList.add('active');
+        loginTab.classList.remove('active');
     }
 }
 
-// Вход
+// ================== ВХОД/РЕГИСТРАЦИЯ ==================
+
 function login(username, password) {
     showLoading(true);
     
@@ -474,8 +326,6 @@ function login(username, password) {
             checkSync();
             updateProfileDisplay();
             setupUserIntegration();
-            
-            // Обновляем статистику входа
             updateLoginStats();
         } else {
             showNotification('Ошибка', result.message);
@@ -483,16 +333,6 @@ function login(username, password) {
     }, 800);
 }
 
-// Обновить статистику входа
-function updateLoginStats() {
-    const loginStats = JSON.parse(localStorage.getItem('fnx_login_stats') || '{"count": 0, "lastLogin": null}');
-    loginStats.count++;
-    loginStats.lastLogin = new Date().toISOString();
-    loginStats.lastUser = currentUser.username;
-    localStorage.setItem('fnx_login_stats', JSON.stringify(loginStats));
-}
-
-// Регистрация
 function register(username, password) {
     showLoading(true);
     
@@ -513,8 +353,6 @@ function register(username, password) {
                 checkSync();
                 updateProfileDisplay();
                 setupUserIntegration();
-                
-                // Показываем приветственное сообщение
                 showWelcomeMessage(username);
             } else {
                 showNotification('Ошибка', 'Регистрация успешна, но вход не удался');
@@ -525,22 +363,6 @@ function register(username, password) {
     }, 800);
 }
 
-// Показать приветственное сообщение
-function showWelcomeMessage(username) {
-    setTimeout(() => {
-        const welcomeMessages = [
-            `Добро пожаловать в FNX Chat, ${username}! 🎉`,
-            `Рады видеть вас, ${username}! Начните общение прямо сейчас.`,
-            `${username}, вы успешно присоединились к FNX Chat!`,
-            `Приветствуем, ${username}! Исследуйте все возможности чата.`
-        ];
-        
-        const randomMessage = welcomeMessages[Math.floor(Math.random() * welcomeMessages.length)];
-        showNotification('Добро пожаловать!', randomMessage);
-    }, 1000);
-}
-
-// Проверка авторизации
 function checkAuth() {
     if (userDB.isAuthenticated()) {
         currentUser = userDB.getCurrentUser();
@@ -553,130 +375,428 @@ function checkAuth() {
     }
 }
 
-// Настроить интеграции пользователя
-function setupUserIntegration() {
-    if (!currentUser) return;
-    
-    // Проверяем интеграции
-    setTimeout(() => {
-        if (currentUser.telegramData) {
-            addTelegramIntegrationButton();
-        }
-        
-        if (currentUser.whatsappData) {
-            addWhatsAppIntegrationButton();
-        }
-    }, 500);
-}
+// ================== ГЛАВНЫЙ ИНТЕРФЕЙС ==================
 
-// Проверить синхронизацию
-function checkSync() {
-    const syncData = userDB.getSyncData();
-    if (syncData && syncData.lastSync) {
-        const lastSync = new Date(syncData.lastSync);
-        const now = new Date();
-        const diffHours = (now - lastSync) / (1000 * 60 * 60);
-        
-        if (diffHours > 1) {
-            showNotification('Синхронизация', 'Проверяем обновления...');
-            setTimeout(() => {
-                autoSyncWithCloud();
-            }, 1500);
-        }
-    } else {
-        // Первая синхронизация
-        setTimeout(() => {
-            showNotification('Синхронизация', 'Настраиваем ваши данные...');
-            performFirstSync();
-        }, 2000);
-    }
-}
-
-// Автоматическая синхронизация с облаком
-function autoSyncWithCloud() {
-    // Симуляция облачной синхронизации
-    showLoading(true);
-    
-    setTimeout(() => {
-        const mockCloudData = {
-            contacts: ['Sendexo', 'admin2', 'admin3'],
-            settings: { theme: currentUser.settings.theme || 'red' },
-            groups: ['group_main'],
-            lastBackup: new Date().toISOString()
-        };
-        
-        userDB.saveSyncData(mockCloudData);
-        showLoading(false);
-        
-        showNotification('Синхронизация', 'Данные синхронизированы с облаком');
-    }, 2000);
-}
-
-// Первая синхронизация
-function performFirstSync() {
-    const syncData = {
-        firstSync: new Date().toISOString(),
-        device: navigator.userAgent,
-        contacts: currentUser.contacts,
-        groups: currentUser.groups,
-        settings: currentUser.settings
-    };
-    
-    userDB.saveSyncData(syncData);
-    showNotification('Синхронизация', 'Ваши данные сохранены в облаке');
-}
-
-// Показать основной интерфейс
 function showMainInterface() {
-    document.getElementById('authScreen').style.display = 'none';
-    document.getElementById('mainContainer').style.display = 'block';
+    const authScreen = document.getElementById('authScreen');
+    const mainContainer = document.getElementById('mainContainer');
+    
+    if (authScreen) authScreen.style.display = 'none';
+    if (mainContainer) mainContainer.style.display = 'block';
     
     if (currentUser) {
-        document.getElementById('userDisplayName').textContent = currentUser.username;
-        document.getElementById('userAvatar').textContent = currentUser.avatar;
-        document.getElementById('modalUserName').textContent = currentUser.username;
-        document.getElementById('modalUserAvatar').textContent = currentUser.avatar;
+        const userDisplayName = document.getElementById('userDisplayName');
+        const userAvatar = document.getElementById('userAvatar');
+        const modalUserName = document.getElementById('modalUserName');
+        const modalUserAvatar = document.getElementById('modalUserAvatar');
+        
+        if (userDisplayName) userDisplayName.textContent = currentUser.username;
+        if (userAvatar) userAvatar.textContent = currentUser.avatar;
+        if (modalUserName) modalUserName.textContent = currentUser.username;
+        if (modalUserAvatar) modalUserAvatar.textContent = currentUser.avatar;
         
         loadChats();
         loadContacts();
         loadGroups();
         loadChannels();
         
-        // Показываем/скрываем кнопку админа
         const adminBtn = document.getElementById('adminPanelBtn');
         if (adminBtn) {
             adminBtn.style.display = isAdmin ? 'flex' : 'none';
         }
         
-        // Обновляем онлайн статус
         updateOnlineStatusDisplay();
-        
-        // Загружаем статистику
         loadUserStats();
     }
 }
 
-// Обновить отображение онлайн статуса
-function updateOnlineStatusDisplay() {
-    const statusElements = document.querySelectorAll('.chat-status, #userStatus, #modalUserStatus');
-    statusElements.forEach(el => {
-        if (el.id === 'userStatus' || el.id === 'modalUserStatus') {
-            el.innerHTML = `<i class="fas fa-circle" style="color: #00ff00;"></i> онлайн`;
+// ================== ЧАТЫ ==================
+
+function loadChats() {
+    if (!currentUser) return;
+    
+    const chats = userDB.getChatsForUser(currentUser.id);
+    renderChats(chats);
+}
+
+function renderChats(chats) {
+    const chatsList = document.getElementById('chatsList');
+    if (!chatsList) return;
+    
+    chatsList.innerHTML = '';
+    
+    if (chats.length === 0) {
+        chatsList.innerHTML = `
+            <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
+                <i class="fas fa-comments" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i>
+                <p>Нет активных чатов</p>
+                <button onclick="showNewChatModal()" 
+                        style="margin-top: 15px; padding: 10px 20px; background: var(--primary); 
+                               color: white; border: none; border-radius: 8px; cursor: pointer;">
+                    Начать первый чат
+                </button>
+            </div>
+        `;
+        return;
+    }
+    
+    chats.forEach(chat => {
+        const chatItem = document.createElement('div');
+        chatItem.className = 'chat-item';
+        chatItem.dataset.chatId = chat.id;
+        chatItem.innerHTML = `
+            <div class="chat-avatar">${chat.avatar}</div>
+            <div class="chat-info">
+                <div class="chat-name">${chat.name}</div>
+                <div class="chat-last-message">${chat.lastMessage}</div>
+            </div>
+            <div class="chat-meta">
+                <div class="chat-time">${formatTime(chat.lastTime)}</div>
+                ${chat.unread > 0 ? `<div class="unread-count">${chat.unread}</div>` : ''}
+            </div>
+        `;
+        
+        chatItem.addEventListener('click', () => selectChat(chat.id, chat));
+        chatsList.appendChild(chatItem);
+    });
+    
+    if (!chatsList.dataset.originalContent) {
+        chatsList.dataset.originalContent = chatsList.innerHTML;
+    }
+}
+
+function selectChat(chatId, chatData) {
+    const chatPlaceholder = document.getElementById('chatPlaceholder');
+    const activeChat = document.getElementById('activeChat');
+    
+    if (chatPlaceholder) chatPlaceholder.style.display = 'none';
+    if (activeChat) activeChat.style.display = 'block';
+    
+    if (chatData) {
+        const chatName = document.getElementById('currentChatName');
+        const chatAvatar = document.getElementById('currentChatAvatar');
+        
+        if (chatName) chatName.textContent = chatData.name;
+        if (chatAvatar) chatAvatar.textContent = chatData.avatar;
+    }
+    
+    loadMessagesForChat(chatId);
+    
+    document.querySelectorAll('.chat-item').forEach(item => {
+        item.classList.remove('active');
+        if (item.dataset.chatId === chatId) {
+            item.classList.add('active');
         }
     });
 }
 
-// Загрузить статистику пользователя
-function loadUserStats() {
-    if (!currentUser) return;
+function loadMessagesForChat(chatId) {
+    const messagesContainer = document.getElementById('messagesContainer');
+    if (!messagesContainer) return;
     
-    const stats = userDB.getStats();
-    console.log('Статистика системы:', stats);
+    messagesContainer.innerHTML = '';
     
-    // Можно отобразить в интерфейсе при необходимости
+    const messages = userDB.getMessages(chatId) || [];
+    
+    if (messages.length === 0) {
+        messagesContainer.innerHTML = `
+            <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
+                <i class="fas fa-comments" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i>
+                <p>Нет сообщений</p>
+                <p style="font-size: 14px; margin-top: 10px;">Начните общение первым!</p>
+            </div>
+        `;
+        return;
+    }
+    
+    messages.forEach(message => {
+        const isCurrentUser = currentUser && message.sender === currentUser.id;
+        const messageElement = document.createElement('div');
+        messageElement.className = `message ${isCurrentUser ? 'sent' : 'received'}`;
+        
+        if (!isCurrentUser) {
+            const sender = userDB.findById(message.sender);
+            messageElement.innerHTML = `
+                <div class="message-sender-avatar">${sender ? sender.avatar : '?'}</div>
+                <div class="message-content">
+                    <div class="message-sender">${sender ? sender.username : 'Неизвестный'}</div>
+                    <div>${message.text}</div>
+                    <div class="message-time">${formatTime(message.time)}</div>
+                </div>
+            `;
+        } else {
+            messageElement.innerHTML = `
+                <div class="message-content">
+                    <div>${message.text}</div>
+                    <div class="message-time">${formatTime(message.time)}</div>
+                </div>
+            `;
+        }
+        
+        messagesContainer.appendChild(messageElement);
+    });
+    
+    messagesContainer.scrollTop = messagesContainer.scrollHeight;
 }
 
-// Обновить отображение профиля
+function sendMessage() {
+    const messageInput = document.getElementById('messageInput');
+    if (!messageInput || !currentUser) return;
+    
+    const text = messageInput.value.trim();
+    if (!text) return;
+    
+    const activeChat = document.querySelector('.chat-item.active');
+    if (!activeChat) {
+        showNotification('Ошибка', 'Выберите чат');
+        return;
+    }
+    
+    const chatId = activeChat.dataset.chatId;
+    const message = userDB.saveMessage(chatId, currentUser.id, text);
+    
+    if (message) {
+        messageInput.value = '';
+        loadMessagesForChat(chatId);
+        updateChatLastMessage(chatId, text, message.time);
+    }
+}
+
+function updateChatLastMessage(chatId, text, time) {
+    const chats = JSON.parse(localStorage.getItem('fnx_chats') || '[]');
+    const chatIndex = chats.findIndex(chat => chat.id === chatId);
+    
+    if (chatIndex === -1) return false;
+    
+    chats[chatIndex].lastMessage = text.length > 30 ? text.substring(0, 30) + '...' : text;
+    chats[chatIndex].lastTime = time;
+    localStorage.setItem('fnx_chats', JSON.stringify(chats));
+    
+    loadChats();
+    return true;
+}
+
+// ================== КОНТАКТЫ ==================
+
+function loadContacts() {
+    if (!currentUser) return;
+    
+    const contacts = userDB.getContacts(currentUser.id);
+    renderContacts(contacts);
+}
+
+function renderContacts(contacts) {
+    const contactsList = document.getElementById('contactsList');
+    if (!contactsList) return;
+    
+    contactsList.innerHTML = '';
+    
+    if (contacts.length === 0) {
+        contactsList.innerHTML = `
+            <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
+                <i class="fas fa-users" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i>
+                <p>Нет контактов</p>
+                <button onclick="addContact()" 
+                        style="margin-top: 15px; padding: 10px 20px; background: var(--primary); 
+                               color: white; border: none; border-radius: 8px; cursor: pointer;">
+                    Добавить контакт
+                </button>
+            </div>
+        `;
+        return;
+    }
+    
+    contacts.forEach(contact => {
+        const contactItem = document.createElement('div');
+        contactItem.className = 'contact-item';
+        contactItem.innerHTML = `
+            <div class="contact-avatar ${contact.isOnline ? 'online' : 'offline'}">${contact.avatar}</div>
+            <div class="contact-info">
+                <div class="contact-name">${contact.username}</div>
+                <div class="contact-status">${contact.isOnline ? 'онлайн' : 'офлайн'}</div>
+            </div>
+        `;
+        
+        contactItem.onclick = () => startChatWithContact(contact.id, contact.username, contact.avatar);
+        contactsList.appendChild(contactItem);
+    });
+    
+    if (!contactsList.dataset.originalContent) {
+        contactsList.dataset.originalContent = contactsList.innerHTML;
+    }
+}
+
+function startChatWithContact(contactId, contactName, contactAvatar) {
+    if (!currentUser) {
+        showNotification('Ошибка', 'Войдите в систему');
+        return;
+    }
+    
+    const chat = userDB.getOrCreateChat(currentUser.id, contactId);
+    if (chat) {
+        selectChat(chat.id, {
+            id: chat.id,
+            name: contactName,
+            avatar: contactAvatar,
+            type: 'private'
+        });
+        showNotification('Чат', `Начат чат с ${contactName}`);
+    }
+}
+
+// ================== ГРУППЫ ==================
+
+function loadGroups() {
+    const groups = JSON.parse(localStorage.getItem('fnx_groups') || '[]');
+    const userGroups = groups.filter(group => 
+        currentUser && group.members.includes(currentUser.id)
+    );
+    
+    renderGroups(userGroups);
+}
+
+function renderGroups(groups) {
+    const groupsList = document.getElementById('groupsList');
+    if (!groupsList) return;
+    
+    groupsList.innerHTML = '';
+    
+    if (groups.length === 0) {
+        groupsList.innerHTML = `
+            <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
+                <i class="fas fa-user-friends" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i>
+                <p>Нет групп</p>
+                <button onclick="createNewGroup()" 
+                        style="margin-top: 15px; padding: 10px 20px; background: var(--primary); 
+                               color: white; border: none; border-radius: 8px; cursor: pointer;">
+                    Создать группу
+                </button>
+            </div>
+        `;
+        return;
+    }
+    
+    groups.forEach(group => {
+        const groupItem = document.createElement('div');
+        groupItem.className = 'group-item';
+        groupItem.innerHTML = `
+            <div class="group-avatar">${group.avatar}</div>
+            <div class="group-info">
+                <div class="group-name">${group.name}</div>
+                <div class="group-members">${group.members.length} участников</div>
+            </div>
+        `;
+        
+        groupItem.onclick = () => selectGroup(group.id);
+        groupsList.appendChild(groupItem);
+    });
+    
+    if (!groupsList.dataset.originalContent) {
+        groupsList.dataset.originalContent = groupsList.innerHTML;
+    }
+}
+
+function selectGroup(groupId) {
+    const groups = JSON.parse(localStorage.getItem('fnx_groups') || '[]');
+    const group = groups.find(g => g.id === groupId);
+    
+    if (!group) {
+        showNotification('Ошибка', 'Группа не найдена');
+        return;
+    }
+    
+    selectChat(groupId, {
+        id: group.id,
+        name: group.name,
+        avatar: group.avatar,
+        type: 'group'
+    });
+    
+    showNotification('Группа', `Открыта группа: ${group.name}`);
+}
+
+// ================== КАНАЛЫ ==================
+
+function loadChannels() {
+    const channels = JSON.parse(localStorage.getItem('fnx_channels') || '[]');
+    const userChannels = channels.filter(channel => 
+        currentUser && channel.subscribers.includes(currentUser.id)
+    );
+    
+    renderChannels(userChannels);
+}
+
+function renderChannels(channels) {
+    const channelsList = document.getElementById('channelsList');
+    if (!channelsList) return;
+    
+    channelsList.innerHTML = '';
+    
+    if (channels.length === 0) {
+        channelsList.innerHTML = `
+            <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
+                <i class="fas fa-broadcast-tower" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i>
+                <p>Нет каналов</p>
+                <button onclick="createNewChannel()" 
+                        style="margin-top: 15px; padding: 10px 20px; background: var(--primary); 
+                               color: white; border: none; border-radius: 8px; cursor: pointer;">
+                    Создать канал
+                </button>
+            </div>
+        `;
+        return;
+    }
+    
+    channels.forEach(channel => {
+        const channelItem = document.createElement('div');
+        channelItem.className = 'channel-item';
+        channelItem.innerHTML = `
+            <div class="channel-avatar">${channel.avatar}</div>
+            <div class="channel-info">
+                <div class="channel-name">${channel.name}</div>
+                <div class="channel-subscribers">${channel.subscribers.length} подписчиков</div>
+            </div>
+        `;
+        
+        channelItem.onclick = () => selectChannel(channel.id);
+        channelsList.appendChild(channelItem);
+    });
+    
+    if (!channelsList.dataset.originalContent) {
+        channelsList.dataset.originalContent = channelsList.innerHTML;
+    }
+}
+
+function selectChannel(channelId) {
+    const channels = JSON.parse(localStorage.getItem('fnx_channels') || '[]');
+    const channel = channels.find(c => c.id === channelId);
+    
+    if (!channel) {
+        showNotification('Ошибка', 'Канал не найдена');
+        return;
+    }
+    
+    selectChat(channelId, {
+        id: channel.id,
+        name: channel.name,
+        avatar: channel.avatar,
+        type: 'channel'
+    });
+    
+    showNotification('Канал', `Открыт канал: ${channel.name}`);
+}
+
+// ================== ПРОФИЛЬ ==================
+
+function showProfileModal() {
+    updateProfileDetails();
+    document.getElementById('profileModal').style.display = 'flex';
+}
+
+function closeProfileModal() {
+    document.getElementById('profileModal').style.display = 'none';
+}
+
 function updateProfileDisplay() {
     if (!currentUser) return;
     
@@ -694,25 +814,10 @@ function updateProfileDisplay() {
         `;
     }
     
-    // Обновляем дополнительную информацию в профиле
     updateProfileDetails();
 }
 
-// Форматировать время последней активности
-function formatLastSeen(lastSeen) {
-    const now = new Date();
-    const seen = new Date(lastSeen);
-    const diffMinutes = Math.floor((now - seen) / (1000 * 60));
-    
-    if (diffMinutes < 1) return 'только что';
-    if (diffMinutes < 60) return `${diffMinutes} мин назад`;
-    if (diffMinutes < 1440) return `${Math.floor(diffMinutes / 60)} ч назад`;
-    return `${Math.floor(diffMinutes / 1440)} дн назад`;
-}
-
-// Обновить детали профиля
 function updateProfileDetails() {
-    // Можно добавить дополнительную информацию в модальное окно профиля
     const profileModal = document.getElementById('profileModal');
     if (profileModal && currentUser) {
         let detailsHtml = '';
@@ -736,53 +841,8 @@ function updateProfileDetails() {
         const detailsContainer = document.getElementById('profileDetails');
         if (detailsContainer) {
             detailsContainer.innerHTML = detailsHtml;
-        } else {
-            // Создаем контейнер если его нет
-            const profileInfo = document.querySelector('.profile-info');
-            if (profileInfo) {
-                const detailsDiv = document.createElement('div');
-                detailsDiv.id = 'profileDetails';
-                detailsDiv.innerHTML = detailsHtml;
-                profileInfo.appendChild(detailsDiv);
-            }
         }
     }
-}
-
-// Утилиты
-function showLoading(show) {
-    const loadingScreen = document.getElementById('loadingScreen');
-    if (loadingScreen) {
-        loadingScreen.style.display = show ? 'flex' : 'none';
-    }
-}
-
-function showNotification(title, text, duration = 3000) {
-    const notification = document.getElementById('notification');
-    if (!notification) return;
-    
-    const titleEl = document.getElementById('notificationTitle');
-    const textEl = document.getElementById('notificationText');
-    
-    if (titleEl) titleEl.textContent = title;
-    if (textEl) textEl.textContent = text;
-    
-    notification.style.display = 'flex';
-    notification.style.animation = 'slideInRight 0.3s ease-out';
-    
-    setTimeout(() => {
-        notification.style.display = 'none';
-    }, duration);
-}
-
-// Профиль
-function showProfileModal() {
-    updateProfileDetails();
-    document.getElementById('profileModal').style.display = 'flex';
-}
-
-function closeProfileModal() {
-    document.getElementById('profileModal').style.display = 'none';
 }
 
 function changeAvatar() {
@@ -827,18 +887,6 @@ function changeUsername() {
     }
 }
 
-function changeBio() {
-    const newBio = prompt('Введите новую информацию о себе:', currentUser.bio || '');
-    if (newBio !== null) {
-        if (userDB.updateUser(currentUser.id, { bio: newBio })) {
-            currentUser.bio = newBio;
-            userDB.setCurrentUser(currentUser);
-            updateProfileDetails();
-            showNotification('Информация обновлена', 'Ваша биография изменена');
-        }
-    }
-}
-
 function logout() {
     if (confirm('Вы уверены, что хотите выйти?')) {
         showLoading(true);
@@ -851,49 +899,166 @@ function logout() {
     }
 }
 
-// Административные функции
-function adminToggleBan(userId) {
-    if (!isAdmin) {
-        showNotification('Ошибка', 'Требуются права администратора');
-        return;
-    }
+// ================== УТИЛИТЫ ==================
+
+function formatTime(timeString) {
+    const time = new Date(timeString);
+    const now = new Date();
+    const diffDays = Math.floor((now - time) / (1000 * 60 * 60 * 24));
     
-    const user = userDB.findById(userId);
-    if (!user) return;
-    
-    const action = user.status === 'active' ? 'ban' : 'unban';
-    const confirmMessage = action === 'ban' 
-        ? `Забанить пользователя ${user.username}?` 
-        : `Разбанить пользователя ${user.username}?`;
-    
-    if (confirm(confirmMessage)) {
-        const success = action === 'ban' 
-            ? userDB.banUser(userId) 
-            : userDB.unbanUser(userId);
-        
-        if (success) {
-            showNotification('Успех', `Пользователь ${user.username} ${action === 'ban' ? 'забанен' : 'разбанен'}`);
-            
-            // Обновляем отображение
-            const modal = document.querySelector('.modal');
-            if (modal) {
-                modal.remove();
-            }
-            
-            // Обновляем поиск если активен
-            const searchInput = document.getElementById('chatSearch');
-            if (searchInput && searchInput.value.trim().length >= 2) {
-                performUserSearch(searchInput.value.trim());
-            }
-        } else {
-            showNotification('Ошибка', 'Не удалось выполнить действие');
-        }
+    if (diffDays === 0) {
+        return time.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+    } else if (diffDays === 1) {
+        return 'вчера';
+    } else if (diffDays < 7) {
+        return time.toLocaleDateString('ru-RU', { weekday: 'short' });
+    } else {
+        return time.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
     }
 }
 
-// ================== ИНТЕГРАЦИЯ С TELEGRAM ==================
+function formatLastSeen(lastSeen) {
+    const now = new Date();
+    const seen = new Date(lastSeen);
+    const diffMinutes = Math.floor((now - seen) / (1000 * 60));
+    
+    if (diffMinutes < 1) return 'только что';
+    if (diffMinutes < 60) return `${diffMinutes} мин назад`;
+    if (diffMinutes < 1440) return `${Math.floor(diffMinutes / 60)} ч назад`;
+    return `${Math.floor(diffMinutes / 1440)} дн назад`;
+}
 
-// Регистрация через Telegram
+function showLoading(show) {
+    const loadingScreen = document.getElementById('loadingScreen');
+    if (loadingScreen) {
+        loadingScreen.style.display = show ? 'flex' : 'none';
+    }
+}
+
+function showNotification(title, text, duration = 3000) {
+    const notification = document.getElementById('notification');
+    if (!notification) return;
+    
+    const titleEl = document.getElementById('notificationTitle');
+    const textEl = document.getElementById('notificationText');
+    
+    if (titleEl) titleEl.textContent = title;
+    if (textEl) textEl.textContent = text;
+    
+    notification.style.display = 'flex';
+    notification.style.animation = 'slideInRight 0.3s ease-out';
+    
+    setTimeout(() => {
+        notification.style.display = 'none';
+    }, duration);
+}
+
+function updateOnlineStatusDisplay() {
+    const statusElements = document.querySelectorAll('.chat-status, #userStatus, #modalUserStatus');
+    statusElements.forEach(el => {
+        if (el.id === 'userStatus' || el.id === 'modalUserStatus') {
+            el.innerHTML = `<i class="fas fa-circle" style="color: #00ff00;"></i> онлайн`;
+        }
+    });
+}
+
+function loadUserStats() {
+    if (!currentUser) return;
+    
+    const stats = userDB.getStats();
+    console.log('Статистика системы:', stats);
+}
+
+function updateLoginStats() {
+    const loginStats = JSON.parse(localStorage.getItem('fnx_login_stats') || '{"count": 0, "lastLogin": null}');
+    loginStats.count++;
+    loginStats.lastLogin = new Date().toISOString();
+    loginStats.lastUser = currentUser.username;
+    localStorage.setItem('fnx_login_stats', JSON.stringify(loginStats));
+}
+
+function showWelcomeMessage(username) {
+    setTimeout(() => {
+        const welcomeMessages = [
+            `Добро пожаловать в FNX Chat, ${username}! 🎉`,
+            `Рады видеть вас, ${username}! Начните общение прямо сейчас.`,
+            `${username}, вы успешно присоединились к FNX Chat!`,
+            `Приветствуем, ${username}! Исследуйте все возможности чата.`
+        ];
+        
+        const randomMessage = welcomeMessages[Math.floor(Math.random() * welcomeMessages.length)];
+        showNotification('Добро пожаловать!', randomMessage);
+    }, 1000);
+}
+
+function setupUserIntegration() {
+    if (!currentUser) return;
+    
+    setTimeout(() => {
+        if (currentUser.telegramData) {
+            addTelegramIntegrationButton();
+        }
+        
+        if (currentUser.whatsappData) {
+            addWhatsAppIntegrationButton();
+        }
+    }, 500);
+}
+
+function checkSync() {
+    const syncData = userDB.getSyncData();
+    if (syncData && syncData.lastSync) {
+        const lastSync = new Date(syncData.lastSync);
+        const now = new Date();
+        const diffHours = (now - lastSync) / (1000 * 60 * 60);
+        
+        if (diffHours > 1) {
+            showNotification('Синхронизация', 'Проверяем обновления...');
+            setTimeout(() => {
+                autoSyncWithCloud();
+            }, 1500);
+        }
+    } else {
+        setTimeout(() => {
+            showNotification('Синхронизация', 'Настраиваем ваши данные...');
+            performFirstSync();
+        }, 2000);
+    }
+}
+
+function autoSyncWithCloud() {
+    showLoading(true);
+    
+    setTimeout(() => {
+        const mockCloudData = {
+            contacts: ['Sendexo', 'admin2', 'admin3'],
+            settings: { theme: currentUser.settings.theme || 'red' },
+            groups: ['group_main'],
+            lastBackup: new Date().toISOString()
+        };
+        
+        userDB.saveSyncData(mockCloudData);
+        showLoading(false);
+        
+        showNotification('Синхронизация', 'Данные синхронизированы с облаком');
+    }, 2000);
+}
+
+function performFirstSync() {
+    const syncData = {
+        firstSync: new Date().toISOString(),
+        device: navigator.userAgent,
+        contacts: currentUser.contacts,
+        groups: currentUser.groups,
+        settings: currentUser.settings
+    };
+    
+    userDB.saveSyncData(syncData);
+    showNotification('Синхронизация', 'Ваши данные сохранены в облаке');
+}
+
+// ================== ИНТЕГРАЦИИ ==================
+
 function registerWithTelegram() {
     showLoading(true);
     
@@ -918,31 +1083,16 @@ function registerWithTelegram() {
             
             updateProfileDisplay();
             addTelegramIntegrationButton();
-            
-            // Показываем информацию о Telegram
-            showTelegramInfo();
         } else {
             showNotification('Ошибка', result.message);
         }
     }, 1500);
 }
 
-// Показать информацию о Telegram
-function showTelegramInfo() {
-    setTimeout(() => {
-        const telegramData = userDB.getTelegramData(currentUser.id);
-        if (telegramData) {
-            showNotification('Telegram', `ID: ${telegramData.id}, Имя: ${telegramData.first_name} ${telegramData.last_name || ''}`);
-        }
-    }, 1000);
-}
-
-// Добавить кнопку интеграции Telegram
 function addTelegramIntegrationButton() {
     const integrationSection = document.querySelector('.integration-section');
     if (!integrationSection) return;
     
-    // Проверяем, есть ли уже кнопка Telegram
     const existingBtn = integrationSection.querySelector('.telegram');
     if (existingBtn) return;
     
@@ -973,9 +1123,6 @@ function addTelegramIntegrationButton() {
     integrationSection.appendChild(telegramBtn);
 }
 
-// ================== ИНТЕГРАЦИЯ С WHATSAPP ==================
-
-// Синхронизация с WhatsApp
 function syncWithWhatsApp() {
     showLoading(true);
     
@@ -1006,29 +1153,14 @@ function syncWithWhatsApp() {
         
         if (success) {
             showNotification('Синхронизация', 'WhatsApp данные успешно синхронизированы');
-            
             loadContacts();
             addWhatsAppIntegrationButton();
-            
-            // Показываем статистику импорта
-            showWhatsAppImportStats(mockWhatsAppData);
         } else {
             showNotification('Ошибка', 'Не удалось синхронизировать с WhatsApp');
         }
     }, 2000);
 }
 
-// Показать статистику импорта WhatsApp
-function showWhatsAppImportStats(data) {
-    setTimeout(() => {
-        const contactsCount = data.contacts ? data.contacts.length : 0;
-        const chatsCount = data.chats ? data.chats.length : 0;
-        
-        showNotification('WhatsApp импорт', `Импортировано: ${contactsCount} контактов, ${chatsCount} чатов`);
-    }, 500);
-}
-
-// Добавить кнопку интеграции WhatsApp
 function addWhatsAppIntegrationButton() {
     const integrationSection = document.querySelector('.integration-section');
     if (!integrationSection) return;
@@ -1057,7 +1189,8 @@ function addWhatsAppIntegrationButton() {
     integrationSection.appendChild(whatsappBtn);
 }
 
-// Показать профиль пользователя
+// ================== ФУНКЦИИ ИЗ HTML ==================
+
 function showUserProfile(userId) {
     const user = userDB.findById(userId);
     if (!user) {
@@ -1144,269 +1277,269 @@ function showUserProfile(userId) {
                         <i class="fas fa-user-plus"></i>
                     </button>
                 ` : ''}
-                
-                ${currentUser && (currentUser.isAdmin || currentUser.role === 'admin') && currentUser.id !== user.id ? `
-                    <button onclick="adminToggleBan('${user.id}')"
-                            style="padding: 12px; background: ${user.status === 'active' ? '#ff003c' : '#00cc66'}; 
-                                   color: white; border: none; border-radius: 8px; cursor: pointer;">
-                        <i class="fas fa-${user.status === 'active' ? 'ban' : 'check'}"></i>
-                    </button>
-                ` : ''}
             </div>
-            
-            ${(user.telegramData || user.whatsappData) ? `
-                <div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border);">
-                    <h4 style="margin-bottom: 10px; color: var(--text-secondary); font-size: 14px;">
-                        <i class="fas fa-plug"></i> Интеграции
-                    </h4>
-                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                        ${user.telegramData ? `
-                            <span style="background: rgba(0, 136, 204, 0.1); color: #0088cc; 
-                                        padding: 5px 10px; border-radius: 5px; font-size: 12px;">
-                                <i class="fab fa-telegram"></i> Telegram
-                            </span>
-                        ` : ''}
-                        ${user.whatsappData ? `
-                            <span style="background: rgba(37, 211, 102, 0.1); color: #25D366; 
-                                        padding: 5px 10px; border-radius: 5px; font-size: 12px;">
-                                <i class="fab fa-whatsapp"></i> WhatsApp
-                            </span>
-                        ` : ''}
-                    </div>
-                </div>
-            ` : ''}
         </div>
     `;
     
     document.body.appendChild(modal);
 }
 
-// Функции загрузки данных интерфейса (остаются без изменений, но завершены)
-function loadChats() {
-    if (!currentUser) return;
-    
-    const chats = userDB.getChatsForUser(currentUser.id);
-    renderChats(chats);
-}
-
-function renderChats(chats) {
-    const chatsList = document.getElementById('chatsList');
-    if (!chatsList) return;
-    
-    chatsList.innerHTML = '';
-    
-    if (chats.length === 0) {
-        chatsList.innerHTML = `
-            <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
-                <i class="fas fa-comments" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i>
-                <p>Нет активных чатов</p>
-                <button onclick="showNewChatModal()" 
-                        style="margin-top: 15px; padding: 10px 20px; background: var(--primary); 
-                               color: white; border: none; border-radius: 8px; cursor: pointer;">
-                    Начать первый чат
-                </button>
-            </div>
-        `;
+function startChatWithSearchResult(userId, username, avatar) {
+    const currentUser = userDB.getCurrentUser();
+    if (!currentUser) {
+        showNotification('Ошибка', 'Войдите в систему');
         return;
     }
     
-    chats.forEach(chat => {
-        const chatItem = document.createElement('div');
-        chatItem.className = 'chat-item';
-        chatItem.dataset.chatId = chat.id;
-        chatItem.innerHTML = `
-            <div class="chat-avatar">${chat.avatar}</div>
-            <div class="chat-info">
-                <div class="chat-name">${chat.name}</div>
-                <div class="chat-last-message">${chat.lastMessage}</div>
-            </div>
-            <div class="chat-meta">
-                <div class="chat-time">${formatTime(chat.lastTime)}</div>
-                ${chat.unread > 0 ? `<div class="unread-count">${chat.unread}</div>` : ''}
-            </div>
-        `;
-        
-        chatItem.addEventListener('click', () => selectChat(chat.id, chat));
-        chatsList.appendChild(chatItem);
-    });
-    
-    // Сохраняем оригинальный контент для поиска
-    if (!chatsList.dataset.originalContent) {
-        chatsList.dataset.originalContent = chatsList.innerHTML;
-    }
-}
-
-function loadContacts() {
-    if (!currentUser) return;
-    
-    const contacts = userDB.getContacts(currentUser.id);
-    renderContacts(contacts);
-}
-
-function renderContacts(contacts) {
-    const contactsList = document.getElementById('contactsList');
-    if (!contactsList) return;
-    
-    contactsList.innerHTML = '';
-    
-    if (contacts.length === 0) {
-        contactsList.innerHTML = `
-            <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
-                <i class="fas fa-users" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i>
-                <p>Нет контактов</p>
-                <button onclick="addContact()" 
-                        style="margin-top: 15px; padding: 10px 20px; background: var(--primary); 
-                               color: white; border: none; border-radius: 8px; cursor: pointer;">
-                    Добавить контакт
-                </button>
-            </div>
-        `;
+    if (currentUser.id === userId) {
+        showNotification('Ошибка', 'Нельзя начать чат с самим собой');
         return;
     }
     
-    contacts.forEach(contact => {
-        const contactItem = document.createElement('div');
-        contactItem.className = 'contact-item';
-        contactItem.innerHTML = `
-            <div class="contact-avatar ${contact.isOnline ? 'online' : 'offline'}">${contact.avatar}</div>
-            <div class="contact-info">
-                <div class="contact-name">${contact.username}</div>
-                <div class="contact-status">${contact.isOnline ? 'онлайн' : 'офлайн'}</div>
-            </div>
-        `;
-        
-        contactItem.onclick = () => startChatWithContact(contact.id, contact.username, contact.avatar);
-        contactsList.appendChild(contactItem);
-    });
-    
-    if (!contactsList.dataset.originalContent) {
-        contactsList.dataset.originalContent = contactsList.innerHTML;
+    const chat = userDB.getOrCreateChat(currentUser.id, userId);
+    if (chat) {
+        selectChat(chat.id, {
+            name: username,
+            avatar: avatar,
+            id: chat.id
+        });
+        showNotification('Чат', `Начат чат с ${username}`);
+        clearSearchResults();
     }
 }
 
-function loadGroups() {
-    const groups = JSON.parse(localStorage.getItem('fnx_groups') || '[]');
-    const userGroups = groups.filter(group => 
-        currentUser && group.members.includes(currentUser.id)
-    );
+function showAllSearchResults(results) {
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.style.cssText = `
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0, 0, 0, 0.9); z-index: 10000;
+        display: flex; align-items: center; justify-content: center;
+    `;
     
-    renderGroups(userGroups);
-}
-
-function renderGroups(groups) {
-    const groupsList = document.getElementById('groupsList');
-    if (!groupsList) return;
-    
-    groupsList.innerHTML = '';
-    
-    if (groups.length === 0) {
-        groupsList.innerHTML = `
-            <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
-                <i class="fas fa-user-friends" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i>
-                <p>Нет групп</p>
-                <button onclick="createNewGroup()" 
-                        style="margin-top: 15px; padding: 10px 20px; background: var(--primary); 
-                               color: white; border: none; border-radius: 8px; cursor: pointer;">
-                    Создать группу
+    modal.innerHTML = `
+        <div style="background: var(--bg-card); border-radius: 15px; width: 90%; max-width: 600px;
+                   border: 1px solid var(--border); max-height: 80vh; overflow: hidden;">
+            <div style="padding: 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="color: var(--primary);">
+                    <i class="fas fa-search"></i> Результаты поиска (${results.length})
+                </h3>
+                <button onclick="this.parentElement.parentElement.parentElement.remove()" 
+                        style="background: none; border: none; color: var(--text-primary); font-size: 24px; cursor: pointer;">
+                    ×
                 </button>
             </div>
+            <div style="padding: 20px; max-height: 60vh; overflow-y: auto;" id="searchResultsList">
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    const resultsList = document.getElementById('searchResultsList');
+    results.forEach((user, index) => {
+        const userItem = document.createElement('div');
+        userItem.style.cssText = `
+            display: flex; align-items: center; padding: 15px; 
+            border-radius: 10px; margin-bottom: 10px; background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border); cursor: pointer; transition: all 0.3s;
         `;
+        userItem.innerHTML = `
+            <div style="display: flex; align-items: center; width: 100%;">
+                <div style="width: 40px; height: 40px; border-radius: 50%; 
+                           background: linear-gradient(45deg, var(--primary), #ff3300);
+                           display: flex; align-items: center; justify-content: center;
+                           font-weight: 700; color: white; margin-right: 15px; font-size: 16px;">
+                    ${user.avatar}
+                </div>
+                <div style="flex: 1;">
+                    <div style="font-weight: 600; margin-bottom: 3px;">
+                        ${user.username}
+                        ${user.role === 'admin' ? '<span style="color: var(--primary); margin-left: 5px;"><i class="fas fa-crown"></i> Админ</span>' : ''}
+                    </div>
+                    <div style="font-size: 12px; color: var(--text-secondary);">
+                        ${user.isOnline ? '<span style="color: #00ff00;"><i class="fas fa-circle"></i> онлайн</span>' : '<span style="color: #666;"><i class="fas fa-circle"></i> офлайн</span>'}
+                        ${user.email ? ` • ${user.email}` : ''}
+                    </div>
+                    ${user.bio ? `<div style="font-size: 12px; color: var(--text-secondary); margin-top: 5px;">${user.bio}</div>` : ''}
+                </div>
+                <div style="display: flex; gap: 8px;">
+                    <button onclick="startChatWithSearchResult('${user.id}', '${user.username}', '${user.avatar}'); event.stopPropagation();" 
+                            style="background: var(--primary); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-size: 12px;">
+                        <i class="fas fa-comment"></i> Чат
+                    </button>
+                </div>
+            </div>
+        `;
+        
+        userItem.onclick = () => {
+            modal.remove();
+            showUserProfile(user.id);
+        };
+        
+        resultsList.appendChild(userItem);
+    });
+}
+
+function exportSearchResults() {
+    if (searchResults.length === 0) {
+        showNotification('Экспорт', 'Нет результатов для экспорта');
         return;
     }
     
-    groups.forEach(group => {
-        const groupItem = document.createElement('div');
-        groupItem.className = 'group-item';
-        groupItem.innerHTML = `
-            <div class="group-avatar">${group.avatar}</div>
-            <div class="group-info">
-                <div class="group-name">${group.name}</div>
-                <div class="group-members">${group.members.length} участников</div>
-            </div>
-        `;
-        
-        groupItem.onclick = () => selectGroup(group.id);
-        groupsList.appendChild(groupItem);
-    });
+    const exportData = {
+        query: document.getElementById('chatSearch').value,
+        results: searchResults,
+        exportDate: new Date().toISOString(),
+        total: searchResults.length
+    };
     
-    if (!groupsList.dataset.originalContent) {
-        groupsList.dataset.originalContent = groupsList.innerHTML;
-    }
+    const dataStr = JSON.stringify(exportData, null, 2);
+    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+    
+    const exportFileDefaultName = `fnx_search_${Date.now()}.json`;
+    
+    const linkElement = document.createElement('a');
+    linkElement.setAttribute('href', dataUri);
+    linkElement.setAttribute('download', exportFileDefaultName);
+    linkElement.click();
+    
+    showNotification('Экспорт', `Экспортировано ${searchResults.length} результатов`);
 }
 
-function loadChannels() {
-    const channels = JSON.parse(localStorage.getItem('fnx_channels') || '[]');
-    const userChannels = channels.filter(channel => 
-        currentUser && channel.subscribers.includes(currentUser.id)
-    );
-    
-    renderChannels(userChannels);
-}
-
-function renderChannels(channels) {
-    const channelsList = document.getElementById('channelsList');
-    if (!channelsList) return;
-    
-    channelsList.innerHTML = '';
-    
-    if (channels.length === 0) {
-        channelsList.innerHTML = `
-            <div style="text-align: center; padding: 40px 20px; color: var(--text-secondary);">
-                <i class="fas fa-broadcast-tower" style="font-size: 40px; margin-bottom: 15px; opacity: 0.5;"></i>
-                <p>Нет каналов</p>
-                <button onclick="createNewChannel()" 
-                        style="margin-top: 15px; padding: 10px 20px; background: var(--primary); 
-                               color: white; border: none; border-radius: 8px; cursor: pointer;">
-                    Создать канал
-                </button>
-            </div>
-        `;
+function adminToggleBan(userId) {
+    if (!isAdmin) {
+        showNotification('Ошибка', 'Требуются права администратора');
         return;
     }
     
-    channels.forEach(channel => {
-        const channelItem = document.createElement('div');
-        channelItem.className = 'channel-item';
-        channelItem.innerHTML = `
-            <div class="channel-avatar">${channel.avatar}</div>
-            <div class="channel-info">
-                <div class="channel-name">${channel.name}</div>
-                <div class="channel-subscribers">${channel.subscribers.length} подписчиков</div>
-            </div>
-        `;
+    const user = userDB.findById(userId);
+    if (!user) return;
+    
+    const action = user.status === 'active' ? 'ban' : 'unban';
+    const confirmMessage = action === 'ban' 
+        ? `Забанить пользователя ${user.username}?` 
+        : `Разбанить пользователя ${user.username}?`;
+    
+    if (confirm(confirmMessage)) {
+        const success = action === 'ban' 
+            ? userDB.banUser(userId) 
+            : userDB.unbanUser(userId);
         
-        channelItem.onclick = () => selectChannel(channel.id);
-        channelsList.appendChild(channelItem);
+        if (success) {
+            showNotification('Успех', `Пользователь ${user.username} ${action === 'ban' ? 'забанен' : 'разбанен'}`);
+            
+            const modal = document.querySelector('.modal');
+            if (modal) {
+                modal.remove();
+            }
+        } else {
+            showNotification('Ошибка', 'Не удалось выполнить действие');
+        }
+    }
+}
+
+function changeBio() {
+    const newBio = prompt('Введите новую информацию о себе:', currentUser.bio || '');
+    if (newBio !== null) {
+        if (userDB.updateUser(currentUser.id, { bio: newBio })) {
+            currentUser.bio = newBio;
+            userDB.setCurrentUser(currentUser);
+            updateProfileDetails();
+            showNotification('Информация обновлена', 'Ваша биография изменена');
+        }
+    }
+}
+
+// ================== ФУНКЦИИ ИЗ HTML (ПРОСТЫЕ) ==================
+
+function showForgotPassword() {
+    const email = prompt('Введите ваш email для восстановления пароля:');
+    if (email) {
+        showNotification('Восстановление', 'Инструкция отправлена на ' + email);
+    }
+}
+
+function showTerms() {
+    alert('Условия использования FNX Chat:\n\n1. Не спамить\n2. Уважать других пользователей\n3. Не нарушать законы\n4. Сохранять конфиденциальность');
+}
+
+function quickRegister(type) {
+    const names = {
+        'user': ['Алексей', 'Мария', 'Дмитрий', 'Анна', 'Сергей'],
+        'tester': ['Тестер1', 'Тестер2', 'Тестер3', 'Багхантер', 'Квалёр']
+    };
+    
+    const randomName = names[type][Math.floor(Math.random() * names[type].length)];
+    const randomNum = Math.floor(Math.random() * 1000);
+    const username = `${randomName}${randomNum}`;
+    const password = 'test123';
+    
+    document.getElementById('regUsername').value = username;
+    document.getElementById('regPassword').value = password;
+    document.getElementById('regConfirmPassword').value = password;
+    
+    showNotification('Быстрая регистрация', `Имя: ${username}\nПароль: ${password}`);
+}
+
+function showNewChatModal() {
+    document.getElementById('newChatModal').style.display = 'flex';
+}
+
+function closeNewChatModal() {
+    document.getElementById('newChatModal').style.display = 'none';
+}
+
+function selectChatType(type) {
+    document.querySelectorAll('.chat-type-btn').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelectorAll('.chat-form').forEach(form => {
+        form.style.display = 'none';
     });
     
-    if (!channelsList.dataset.originalContent) {
-        channelsList.dataset.originalContent = channelsList.innerHTML;
-    }
-}
-
-// Вспомогательные функции
-function formatTime(timeString) {
-    const time = new Date(timeString);
-    const now = new Date();
-    const diffDays = Math.floor((now - time) / (1000 * 60 * 60 * 24));
+    const activeBtn = document.querySelector(`[onclick="selectChatType('${type}')"]`);
+    if (activeBtn) activeBtn.classList.add('active');
     
-    if (diffDays === 0) {
-        return time.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-    } else if (diffDays === 1) {
-        return 'вчера';
-    } else if (diffDays < 7) {
-        return time.toLocaleDateString('ru-RU', { weekday: 'short' });
-    } else {
-        return time.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+    const formId = `${type}ChatForm`;
+    const form = document.getElementById(formId);
+    if (form) form.style.display = 'block';
+}
+
+function addContact() {
+    const username = prompt('Введите имя пользователя для добавления в контакты:');
+    if (username && currentUser) {
+        const user = userDB.findByUsername(username);
+        if (user) {
+            userDB.addContact(currentUser.id, user.id);
+            showNotification('Контакты', `Пользователь ${username} добавлен в контакты`);
+            loadContacts();
+        } else {
+            showNotification('Ошибка', 'Пользователь не найден');
+        }
     }
 }
 
-function getCurrentTime() {
-    const now = new Date();
-    return now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+function createNewGroup() {
+    const name = prompt('Введите название группы:');
+    if (name && currentUser) {
+        const group = userDB.createGroup(name, 'Новая группа', currentUser.id);
+        showNotification('Группа', `Группа "${name}" создана`);
+        loadGroups();
+    }
 }
 
-// Экспортируем все функции
+function createNewChannel() {
+    const name = prompt('Введите название канала:');
+    if (name && currentUser) {
+        const channel = userDB.createChannel(name, 'Новый канал', currentUser.id);
+        showNotification('Канал', `Канал "${name}" создан`);
+        loadChannels();
+    }
+}
+
+// ================== ЭКСПОРТ ФУНКЦИЙ ==================
+
 window.registerWithTelegram = registerWithTelegram;
 window.syncWithWhatsApp = syncWithWhatsApp;
 window.clearSearchResults = clearSearchResults;
@@ -1424,12 +1557,17 @@ window.closeProfileModal = closeProfileModal;
 window.changeAvatar = changeAvatar;
 window.changeUsername = changeUsername;
 window.logout = logout;
-window.selectChat = window.selectChat || function() {};
-window.startChatWithContact = window.startChatWithContact || function() {};
-window.selectGroup = window.selectGroup || function() {};
-window.selectChannel = window.selectChannel || function() {};
-window.showNewChatModal = window.showNewChatModal || function() {};
-window.closeNewChatModal = window.closeNewChatModal || function() {};
-window.createNewGroup = window.createNewGroup || function() {};
-window.createNewChannel = window.createNewChannel || function() {};
-window.addContact = window.addContact || function() {};
+window.selectChat = selectChat;
+window.startChatWithContact = startChatWithContact;
+window.selectGroup = selectGroup;
+window.selectChannel = selectChannel;
+window.showNewChatModal = showNewChatModal;
+window.closeNewChatModal = closeNewChatModal;
+window.createNewGroup = createNewGroup;
+window.createNewChannel = createNewChannel;
+window.addContact = addContact;
+window.showForgotPassword = showForgotPassword;
+window.showTerms = showTerms;
+window.quickRegister = quickRegister;
+window.selectChatType = selectChatType;
+window.sendMessage = sendMessage;
