@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FNX Chat - Продвинутый мессенджер</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Фоновая анимация -->
+    <div class="bg-animation">
+        <div class="gradient-circle circle-1"></div>
+        <div class="gradient-circle circle-2"></div>
+        <div class="gradient-circle circle-3"></div>
+    </div>
+
+    <!-- Экран авторизации -->
+    <div class="auth-screen" id="authScreen">
+        <div class="auth-container">
+            <div class="logo">
+                <div class="logo-icon">FNX</div>
+                <div class="logo-text">CHAT</div>
+            </div>
+            
+            <div class="auth-tabs">
+                <div class="auth-tab active" onclick="showTab('login')">Вход</div>
+                <div class="auth-tab" onclick="showTab('register')">Регистрация</div>
+            </div>
+            
+            <form id="loginForm" class="auth-form active">
+                <div class="input-group">
+                    <input type="text" id="loginUsername" placeholder="Имя пользователя" required>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="loginPassword" placeholder="Пароль" required>
+                </div>
+                <div class="auth-options">
+                    <label class="checkbox">
+                        <input type="checkbox" id="rememberMe">
+                        <span>Запомнить меня</span>
+                    </label>
+                    <a href="#" class="auth-link" onclick="showForgotPassword()">Забыли пароль?</a>
+                </div>
+                <button type="submit" class="auth-btn">
+                    <i class="fas fa-sign-in-alt"></i> Войти в FNX Chat
+                </button>
+                
+                <div class="social-auth">
+                    <p>Или войдите через:</p>
+                    <div class="social-buttons">
+                        <button type="button" class="social-btn telegram" onclick="registerWithTelegram()">
+                            <i class="fab fa-telegram"></i> Telegram
+                        </button>
+                        <button type="button" class="social-btn whatsapp" onclick="syncWithWhatsApp()">
+                            <i class="fab fa-whatsapp"></i> WhatsApp
+                        </button>
+                    </div>
+                </div>
+            </form>
+            
+            <form id="registerForm" class="auth-form">
+                <div class="input-group">
+                    <input type="text" id="regUsername" placeholder="Придумайте имя пользователя" required>
+                </div>
+                <div class="input-group">
+                    <input type="email" id="regEmail" placeholder="Email (необязательно)">
+                </div>
+                <div class="input-group">
+                    <input type="password" id="regPassword" placeholder="Пароль" required>
+                </div>
+                <div class="input-group">
+                    <input type="password" id="regConfirmPassword" placeholder="Повторите пароль" required>
+                </div>
+                <div class="password-strength" id="passwordStrength">
+                    <div class="strength-bar"></div>
+                    <div class="strength-text">Сложность пароля: слабый</div>
+                </div>
+                <div class="auth-options">
+                    <label class="checkbox">
+                        <input type="checkbox" id="acceptTerms" required>
+                        <span>Я принимаю <a href="#" onclick="showTerms()">условия использования</a></span>
+                    </label>
+                </div>
+                <button type="submit" class="auth-btn">
+                    <i class="fas fa-user-plus"></i> Создать аккаунт
+                </button>
+                
+                <div class="quick-register">
+                    <p>Быстрая регистрация:</p>
+                    <button type="button" class="quick-btn" onclick="quickRegister('user')">
+                        <i class="fas fa-user"></i> Обычный пользователь
+                    </button>
+                    <button type="button" class="quick-btn" onclick="quickRegister('tester')">
+                        <i class="fas fa-vial"></i> Тестовый аккаунт
+                    </button>
+                </div>
+            </form>
+            
+            <div class="auth-footer">
+                <p>FNX Chat v2.0 © 2024</p>
+                <p class="version">Версия: 2.0.0 | Сборка: #247</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Основной интерфейс -->
+    <div class="main-container" id="mainContainer">
+        <!-- Шапка -->
+        <div class="header">
+            <div class="header-left">
+                <button class="mobile-menu-btn" onclick="toggleSidebar()">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="user-info">
+                    <div class="user-avatar online" id="userAvatar" onclick="showProfileModal()">U</div>
+                    <div>
+                        <div id="userDisplayName">Пользователь</div>
+                        <div class="chat-status" id="userStatus">
+                            <i class="fas fa-circle"></i> online
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="header-center">
+                <div class="logo-small">
+                    <span class="logo-icon-small">FNX</span>
+                    <span class="logo-text-small">CHAT</span>
+                </div>
+                <div class="header-stats">
+                    <span class="stat-item" id="onlineCount">
+                        <i class="fas fa-users"></i> <span id="onlineUsers">0</span>
+                    </span>
+                    <span class="stat-item" id="messageCount">
+                        <i class="fas fa-comment"></i> <span id="totalMessages">0</span>
+                    </span>
+                </div>
+            </div>
+            
+            <div class="header-right">
+                <div class="theme-selector">
+                    <button class="theme-btn" onclick="toggleThemes()">
+                        <i class="fas fa-palette"></i> Тема
+                    </button>
+                    <div class="themes-dropdown" id="themesDropdown"></div>
+                </div>
+                
+                <button class="header-btn" onclick="showNewChatModal()" title="Новый чат">
+                    <i class="fas fa-plus"></i>
+                    <span class="btn-text">Создать</span>
+                </button>
+                
+                <button class="header-btn admin-btn" onclick="toggleAdminPanel()" id="adminPanelBtn" title="Панель администратора">
+                    <i class="fas fa-crown"></i>
+                    <span class="btn-text">Админ</span>
+                </button>
+                
+                <button class="header-btn" onclick="toggleNotifications()" title="Уведомления">
+                    <i class="fas fa-bell"></i>
+                    <span class="badge" id="notificationBadge">0</span>
+                </button>
+                
+                <button class="header-btn" onclick="showSettings()" title="Настройки">
+                    <i class="fas fa-cog"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Основной контейнер -->
+        <div class="app-container">
+            <!-- Сайдбар -->
+            <div class="sidebar" id="sidebar">
+                <div class="sidebar-tabs">
+                    <button class="sidebar-tab active" onclick="showChats()">
+                        <i class="fas fa-comments"></i> 
+                        <span class="tab-text">Чаты</span>
+                        <span class="tab-badge" id="chatsBadge">0</span>
+                    </button>
+                    <button class="sidebar-tab" onclick="showContacts()">
+                        <i class="fas fa-users"></i>
+                        <span class="tab-text">Контакты</span>
+                        <span class="tab-badge" id="contactsBadge">0</span>
+                    </button>
+                    <button class="sidebar-tab" onclick="showGroups()">
+                        <i class="fas fa-user-friends"></i>
+                        <span class="tab-text">Группы</span>
+                    </button>
+                    <button class="sidebar-tab" onclick="showChannels()">
+                        <i class="fas fa-broadcast-tower"></i>
+                        <span class="tab-text">Каналы</span>
+                    </button>
+                    <button class="sidebar-tab" onclick="showArchive()">
+                        <i class="fas fa-archive"></i>
+                        <span class="tab-text">Архив</span>
+                    </button>
+                </div>
+                
+                <!-- Поиск -->
+                <div class="chat-search">
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="Поиск чатов, контактов, сообщений..." id="chatSearch">
+                        <button class="search-clear" onclick="clearSearch()">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="search-filters">
+                        <button class="filter-btn active" onclick="setSearchFilter('all')">Все</button>
+                        <button class="filter-btn" onclick="setSearchFilter('chats')">Чаты</button>
+                        <button class="filter-btn" onclick="setSearchFilter('contacts')">Контакты</button>
+                        <button class="filter-btn" onclick="setSearchFilter('messages')">Сообщения</button>
+                    </div>
+                </div>
+                
+                <!-- Контент сайдбара -->
+                <div class="sidebar-content">
+                    <!-- Чаты -->
+                    <div class="sidebar-section active" id="chatsSection">
+                        <div class="section-header">
+                            <h3>Чаты</h3>
+                            <div class="section-actions">
+                                <button class="action-btn" onclick="markAllAsRead()" title="Прочитать все">
+                                    <i class="fas fa-check-double"></i>
+                                </button>
+                                <button class="action-btn" onclick="showChatFilter()" title="Фильтр чатов">
+                                    <i class="fas fa-filter"></i>
+                                </button>
+                                <button class="action-btn" onclick="showArchivedChats()" title="Архивированные чаты">
+                                    <i class="fas fa-archive"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="chats-list" id="chatsList">
+                            <!-- Чаты будут загружены здесь -->
+                        </div>
+                    </div>
+                    
+                    <!-- Контакты -->
+                    <div class="sidebar-section" id="contactsSection">
+                        <div class="section-header">
+                            <h3>Контакты</h3>
+                            <div class="section-actions">
+                                <button class="action-btn" onclick="addContact()" title="Добавить контакт">
+                                    <i class="fas fa-user-plus"></i>
+                                </button>
+                                <button class="action-btn" onclick="importContacts()" title="Импорт контактов">
+                                    <i class="fas fa-file-import"></i>
+                                </button>
+                                <button class="action-btn" onclick="exportContacts()" title="Экспорт контактов">
+                                    <i class="fas fa-file-export"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="contacts-list" id="contactsList">
+                            <!-- Контакты будут загружены здесь -->
+                        </div>
+                    </div>
+                    
+                    <!-- Группы -->
+                    <div class="sidebar-section" id="groupsSection">
+                        <div class="section-header">
+                            <h3>Группы</h3>
+                            <div class="section-actions">
+                                <button class="action-btn" onclick="createNewGroup()" title="Создать группу">
+                                    <i class="fas fa-plus-circle"></i>
+                                </button>
+                                <button class="action-btn" onclick="discoverGroups()" title="Поиск групп">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                                <button class="action-btn" onclick="showGroupInvites()" title="Приглашения">
+                                    <i class="fas fa-envelope"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="groups-list" id="groupsList">
+                            <!-- Группы будут загружены здесь -->
+                        </div>
+                    </div>
+                    
+                    <!-- Каналы -->
+                    <div class="sidebar-section" id="channelsSection">
+                        <div class="section-header">
+                            <h3>Каналы</h3>
+                            <div class="section-actions">
+                                <button class="action-btn" onclick="createNewChannel()" title="Создать канал">
+                                    <i class="fas fa-plus-circle"></i>
+                                </button>
+                                <button class="action-btn" onclick="discoverChannels()" title="Поиск каналов">
+                                    <i class="fas fa-search"></i>
+                                </button>
+                                <button class="action-btn" onclick="showChannelRecommendations()" title="Рекомендации">
+                                    <i class="fas fa-star"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="channels-list" id="channelsList">
+                            <!-- Каналы будут загружены здесь -->
+                        </div>
+                    </div>
+                    
+                    <!-- Архив -->
+                    <div class="sidebar-section" id="archiveSection">
+                        <div class="section-header">
+                            <h3>Архив</h3>
+                            <div class="section-actions">
+                                <button class="action-btn" onclick="clearArchive()" title="Очистить архив">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                                <button class="action-btn" onclick="exportArchive()" title="Экспорт архива">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="archive-list" id="archiveList">
+                            <!-- Архив будет загружен здесь -->
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Нижняя панель сайдбара -->
+                <div class="sidebar-footer">
+                    <div class="user-status-selector">
+                        <div class="status-option online" onclick="setStatus('online')" title="Онлайн">
+                            <i class="fas fa-circle"></i>
+                        </div>
+                        <div class="status-option away" onclick="setStatus('away')" title="Отошел">
+                            <i class="fas fa-moon"></i>
+                        </div>
+                        <div class="status-option dnd" onclick="setStatus('dnd')" title="Не беспокоить">
+                            <i class="fas fa-minus-circle"></i>
+                        </div>
+                        <div class="status-option offline" onclick="setStatus('offline')" title="Не в сети">
+                            <i class="fas fa-circle"></i>
+                        </div>
+                    </div>
+                    <div class="connection-status" id="connectionStatus">
+                        <i class="fas fa-wifi"></i> Подключено
+                    </div>
+                </div>
+            </div>
+
+            <!-- Контент чата -->
+            <div class="chat-content" id="chatContent">
+                <!-- Заглушка при выборе чата -->
+                <div class="chat-placeholder" id="chatPlaceholder">
+                    <div class="placeholder-icon">
+                        <i class="fas fa-comment-alt"></i>
+                    </div>
+                    <h2>Добро пожаловать в FNX Chat!</h2>
+                    <p>Выберите чат для общения или создайте новый</p>
+                    <div class="placeholder-actions">
+                        <button class="action-btn primary" onclick="showNewChatModal()">
+                            <i class="fas fa-plus"></i> Начать новый чат
+                        </button>
+                        <button class="action-btn secondary" onclick="showQuickStart()">
+                            <i class="fas fa-rocket"></i> Быстрый старт
+                        </button>
+                        <button class="action-btn secondary" onclick="showTutorial()">
+                            <i class="fas fa-graduation-cap"></i> Обучение
+                        </button>
+                    </div>
+                    <div class="placeholder-features">
+                        <div class="feature">
+                            <i class="fas fa-video"></i>
+                            <span>Видеозвонки</span>
+                        </div>
+                        <div class="feature">
+                            <i class="fas fa-file"></i>
+                            <span>Обмен файлами</span>
+                        </div>
+                        <div class="feature">
+                            <i class="fas fa-users"></i>
+                            <span>Группы до 1000 чел.</span>
+                        </div>
+                        <div class="feature">
+                            <i class="fas fa-shield-alt"></i>
+                            <span>Безопасность</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Активный чат -->
+                <div class="active-chat" id="activeChat" style="display: none;">
+                    <!-- Заголовок чата -->
+                    <div class="chat-header" id="chatHeader">
+                        <div class="chat-header-info">
+                            <div class="chat-avatar" id="currentChatAvatar">F</div>
+                            <div class="chat-info">
+                                <div class="chat-title" id="currentChatName">FNX Support</div>
+                                <div class="chat-status" id="currentChatStatus">
+                                    <i class="fas fa-circle"></i> Онлайн
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="chat-actions" id="chatActions">
+                            <button class="chat-action-btn" onclick="toggleChatInfo()" title="Информация о чате">
+                                <i class="fas fa-info-circle"></i>
+                            </button>
+                            <button class="chat-action-btn" onclick="toggleSearchInChat()" title="Поиск в чате">
+                                <i class="fas fa-search"></i>
+                            </button>
+                            <button class="chat-action-btn" onclick="toggleChatMenu()" title="Меню чата">
+                                <i class="fas fa-ellipsis-v"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Поиск в чате -->
+                    <div class="chat-search-bar" id="chatSearchBar" style="display: none;">
+                        <div class="search-in-chat">
+                            <input type="text" placeholder="Поиск в чате..." id="searchInChatInput">
+                            <button class="search-btn" onclick="searchInChat()">
+                                <i class="fas fa-search"></i>
+                            </button>
+                            <button class="close-search" onclick="toggleSearchInChat()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="search-results" id="chatSearchResults"></div>
+                    </div>
+                    
+                    <!-- Информация о чате -->
+                    <div class="chat-info-panel" id="chatInfoPanel" style="display: none;">
+                        <div class="info-header">
+                            <h4>Информация о чате</h4>
+                            <button class="close-info" onclick="toggleChatInfo()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="info-content" id="chatInfoContent"></div>
+                    </div>
+                    
+                    <!-- Контейнер сообщений -->
+                    <div class="messages-container" id="messagesContainer">
+                        <!-- Сообщения будут загружены здесь -->
+                    </div>
+                    
+                    <!-- Индикатор набора текста -->
+                    <div class="typing-indicator" id="typingIndicator" style="display: none;">
+                        <div class="typing-dots">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                        <span id="typingText">Печатает...</span>
+                    </div>
+                    
+                    <!-- Панель ввода сообщения -->
+                    <div class="message-input-container">
+                        <div class="input-actions">
+                            <button class="input-action-btn" onclick="toggleEmojiPicker()" title="Эмодзи">
+                                <i class="fas fa-smile"></i>
+                            </button>
+                            <button class="input-action-btn" onclick="attachFile()" title="Прикрепить файл">
+                                <i class="fas fa-paperclip"></i>
+                            </button>
+                            <button class="input-action-btn" onclick="showAttachmentMenu()" title="Дополнительно">
+                                <i class="fas fa-plus"></i>
+                            </button>
+                        </div>
+                        
+                        <div class="message-input-wrapper">
+                            <textarea 
+                                class="message-input" 
+                                id="messageInput" 
+                                placeholder="Введите сообщение..."
+                                rows="1"
+                                oninput="autoResize(this)"
+                                onkeydown="handleKeyPress(event)"
+                            ></textarea>
+                            <div class="input-hints" id="inputHints"></div>
+                        </div>
+                        
+                        <div class="send-actions">
+                            <button class="send-action-btn" onclick="recordVoiceMessage()" title="Голосовое сообщение">
+                                <i class="fas fa-microphone"></i>
+                            </button>
+                            <button class="send-btn" onclick="sendMessage()" title="Отправить">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <!-- Эмодзи пикер -->
+                    <div class="emoji-picker" id="emojiPicker" style="display: none;">
+                        <div class="emoji-categories">
+                            <button class="emoji-category active" onclick="showEmojiCategory('smileys')">😀</button>
+                            <button class="emoji-category" onclick="showEmojiCategory('people')">👋</button>
+                            <button class="emoji-category" onclick="showEmojiCategory('nature')">🐱</button>
+                            <button class="emoji-category" onclick="showEmojiCategory('food')">🍕</button>
+                            <button class="emoji-category" onclick="showEmojiCategory('activities')">⚽</button>
+                            <button class="emoji-category" onclick="showEmojiCategory('objects')">💡</button>
+                            <button class="emoji-category" onclick="showEmojiCategory('symbols')">❤️</button>
+                            <button class="emoji-category" onclick="showEmojiCategory('flags')">🎌</button>
+                        </div>
+                        <div class="emoji-grid" id="emojiGrid">
+                            <!-- Эмодзи будут загружены здесь -->
+                        </div>
+                    </div>
+                    
+                    <!-- Меню вложений -->
+                    <div class="attachment-menu" id="attachmentMenu" style="display: none;">
+                        <div class="attachment-options">
+                            <button class="attachment-option" onclick="attachPhoto()">
+                                <i class="fas fa-camera"></i>
+                                <span>Фото</span>
+                            </button>
+                            <button class="attachment-option" onclick="attachVideo()">
+                                <i class="fas fa-video"></i>
+                                <span>Видео</span>
+                            </button>
+                            <button class="attachment-option" onclick="attachAudio()">
+                                <i class="fas fa-music"></i>
+                                <span>Аудио</span>
+                            </button>
+                            <button class="attachment-option" onclick="attachDocument()">
+                                <i class="fas fa-file"></i>
+                                <span>Документ</span>
+                            </button>
+                            <button class="attachment-option" onclick="attachLocation()">
+                                <i class="fas fa-map-marker-alt"></i>
+                                <span>Местоположение</span>
+                            </button>
+                            <button class="attachment-option" onclick="attachContact()">
+                                <i class="fas fa-user"></i>
+                                <span>Контакт</span>
+                            </button>
+                            <button class="attachment-option" onclick="attachPoll()">
+                                <i class="fas fa-chart-bar"></i>
+                                <span>Опрос</span>
+                            </button>
+                            <button class="attachment-option" onclick="attachGIF()">
+                                <i class="fas fa-film"></i>
+                                <span>GIF</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Правая панель (для информации о чате/участниках) -->
+            <div class="right-panel" id="rightPanel">
+                <div class="panel-header">
+                    <h4 id="panelTitle">Участники</h4>
+                    <button class="close-panel" onclick="toggleRightPanel()">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="panel-content" id="panelContent">
+                    <!-- Содержимое панели будет загружено здесь -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Админ-панель -->
+    <div class="admin-panel" id="adminPanel">
+        <div class="admin-header">
+            <div class="admin-header-info">
+                <i class="fas fa-crown"></i>
+                <h3>Панель администратора FNX</h3>
+                <span class="admin-version">v2.0</span>
+            </div>
+            <button class="close-modal" onclick="toggleAdminPanel()">×</button>
+        </div>
+        
+        <div class="admin-tabs">
+            <button class="admin-tab active" onclick="showAdminTab('dashboard')">
+                <i class="fas fa-tachometer-alt"></i> Дашборд
+            </button>
+            <button class="admin-tab" onclick="showAdminTab('users')">
+                <i class="fas fa-users"></i> Пользователи
+            </button>
+            <button class="admin-tab" onclick="showAdminTab('groups')">
+                <i class="fas fa-user-friends"></i> Группы
+            </button>
+            <button class="admin-tab" onclick="showAdminTab('channels')">
+                <i class="fas fa-broadcast-tower"></i> Каналы
+            </button>
+            <button class="admin-tab" onclick="showAdminTab('moderation')">
+                <i class="fas fa-shield-alt"></i> Модерация
+            </button>
+            <button class="admin-tab" onclick="showAdminTab('analytics')">
+                <i class="fas fa-chart-bar"></i> Аналитика
+            </button>
+            <button class="admin-tab" onclick="showAdminTab('settings')">
+                <i class="fas fa-cog"></i> Настройки
+            </button>
+            <button class="admin-tab" onclick="showAdminTab('logs')">
+                <i class="fas fa-clipboard-list"></i> Логи
+            </button>
+        </div>
+        
+        <div class="admin-content">
+            <!-- Дашборд -->
+            <div class="admin-tab-content active" id="dashboardTab">
+                <div class="dashboard-stats">
+                    <div class="stat-card">
+                        <div class="stat-icon users">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4 id="totalUsers">0</h4>
+                            <p>Пользователей</p>
+                        </div>
+                        <div class="stat-trend" id="usersTrend">+0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon online">
+                            <i class="fas fa-wifi"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4 id="onlineUsersCount">0</h4>
+                            <p>Онлайн сейчас</p>
+                        </div>
+                        <div class="stat-trend" id="onlineTrend">+0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon messages">
+                            <i class="fas fa-comments"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4 id="totalMessagesCount">0</h4>
+                            <p>Сообщений сегодня</p>
+                        </div>
+                        <div class="stat-trend" id="messagesTrend">+0%</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon groups">
+                            <i class="fas fa-user-friends"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h4 id="totalGroups">0</h4>
+                            <p>Активных групп</p>
+                        </div>
+                        <div class="stat-trend" id="groupsTrend">+0%</div>
+                    </div>
+                </div>
+                
+                <div class="dashboard-charts">
+                    <div class="chart-container">
+                        <h4>Активность пользователей</h4>
+                        <canvas id="activityChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h4>Распределение по ролям</h4>
+                        <canvas id="rolesChart"></canvas>
+                    </div>
+                </div>
+                
+                <div class="recent-activity">
+                    <h4>Последние действия</h4>
+                    <div class="activity-list" id="activityList"></div>
+                </div>
+            </div>
+            
+            <!-- Пользователи -->
+            <div class="admin-tab-content" id="usersTab">
+                <div class="admin-section">
+                    <h4><i class="fas fa-user-cog"></i> Управление пользователями</h4>
+                    <div class="admin-controls">
+                        <button class="admin-control" onclick="adminBanUser()">
+                            <i class="fas fa-ban"></i> Забанить пользователя
+                        </button>
+                        <button class="admin-control" onclick="adminUnbanUser()">
+                            <i class="fas fa-check-circle"></i> Разбанить
+                        </button>
+                        <button class="admin-control" onclick="adminPromoteUser()">
+                            <i class="fas fa-crown"></i> Назначить админом
+                        </button>
+                        <button class="admin-control" onclick="adminDemoteUser()">
+                            <i class="fas fa-user"></i> Снять админа
+                        </button>
+                        <button class="admin-control" onclick="adminDeleteUser()">
+                            <i class="fas fa-trash"></i> Удалить пользователя
+                        </button>
+                        <button class="admin-control" onclick="adminExportUsers()">
+                            <i class="fas fa-file-export"></i> Экспорт списка
+                        </button>
+                    </div>
+                    <div class="users-search">
+                        <input type="text" placeholder="Поиск пользователей..." id="adminUserSearch">
+                        <select id="adminUserFilter">
+                            <option value="all">Все</option>
+                            <option value="online">Онлайн</option>
+                            <option value="offline">Офлайн</option>
+                            <option value="admins">Админы</option>
+                            <option value="banned">Забаненные</option>
+                        </select>
+                    </div>
+                    <div class="users-list" id="adminUsersList"></div>
+                </div>
+            </div>
+            
+            <!-- Группы -->
+            <div class="admin-tab-content" id="groupsTab">
+                <div class="admin-section">
+                    <h4><i class="fas fa-user-friends"></i> Управление группами</h4>
+                    <div class="admin-controls">
+                        <button class="admin-control" onclick="adminCreateGroup()">
+                            <i class="fas fa-plus-circle"></i> Создать группу
+                        </button>
+                        <button class="admin-control" onclick="adminDeleteGroup()">
+                            <i class="fas fa-trash"></i> Удалить группу
+                        </button>
+                        <button class="admin-control" onclick="adminEditGroup()">
+                            <i class="fas fa-edit"></i> Редактировать
+                        </button>
+                        <button class="admin-control" onclick="adminExportGroups()">
+                            <i class="fas fa-file-export"></i> Экспорт списка
+                        </button>
+                    </div>
+                    <div class="groups-manager" id="adminGroupsList"></div>
+                </div>
+            </div>
+            
+            <!-- Каналы -->
+            <div class="admin-tab-content" id="channelsTab">
+                <div class="admin-section">
+                    <h4><i class="fas fa-broadcast-tower"></i> Управление каналами</h4>
+                    <div class="admin-controls">
+                        <button class="admin-control" onclick="adminCreateChannel()">
+                            <i class="fas fa-plus-circle"></i> Создать канал
+                        </button>
+                        <button class="admin-control" onclick="adminDeleteChannel()">
+                            <i class="fas fa-trash"></i> Удалить канал
+                        </button>
+                        <button class="admin-control" onclick="adminEditChannel()">
+                            <i class="fas fa-edit"></i> Редактировать
+                        </button>
+                        <button class="admin-control" onclick="adminExportChannels()">
+                            <i class="fas fa-file-export"></i> Экспорт списка
+                        </button>
+                    </div>
+                    <div class="channels-manager" id="adminChannelsList"></div>
+                </div>
+            </div>
+            
+            <!-- Модерация -->
+            <div class="admin-tab-content" id="moderationTab">
+                <div class="admin-section">
+                    <h4><i class="fas fa-shield-alt"></i> Модерация контента</h4>
+                    <div class="admin-controls">
+                        <button class="admin-control" onclick="showReports()">
+                            <i class="fas fa-flag"></i> Жалобы
+                        </button>
+                        <button class="admin-control" onclick="showBannedContent()">
+                            <i class="fas fa-ban"></i> Заблокированный контент
+                        </button>
+                        <button class="admin-control" onclick="showModerationLogs()">
+                            <i class="fas fa-clipboard-list"></i> Логи модерации
+                        </button>
+                        <button class="admin-control" onclick="showAutomodSettings()">
+                            <i class="fas fa-robot"></i> Настройки авто-модерации
+                        </button>
+                    </div>
+                    <div class="moderation-panel" id="moderationPanel"></div>
+                </div>
+            </div>
+            
+            <!-- Аналитика -->
+            <div class="admin-tab-content" id="analyticsTab">
+                <div class="admin-section">
+                    <h4><i class="fas fa-chart-bar"></i> Аналитика системы</h4>
+                    <div class="analytics-dashboard">
+                        <div class="analytics-chart">
+                            <h5>Рост пользователей</h5>
+                            <canvas id="growthChart"></canvas>
+                        </div>
+                        <div class="analytics-chart">
+                            <h5>Активность по часам</h5>
+                            <canvas id="hourlyChart"></canvas>
+                        </div>
+                        <div class="analytics-chart">
+                            <h5>Топ чатов</h5>
+                            <canvas id="topChatsChart"></canvas>
+                        </div>
+                        <div class="analytics-chart">
+                            <h5>География пользователей</h5>
+                            <canvas id="geoChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="analytics-export">
+                        <button class="admin-control" onclick="exportAnalytics()">
+                            <i class="fas fa-download"></i> Экспорт аналитики
+                        </button>
+                        <button class="admin-control" onclick="generateReport()">
+                            <i class="fas fa-file-pdf"></i> Создать отчет
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Настройки -->
+            <div class="admin-tab-content" id="settingsTab">
+                <div class="admin-section">
+                    <h4><i class="fas fa-cog"></i> Настройки системы</h4>
+                    <div class="system-settings">
+                        <div class="setting-group">
+                            <h5>Основные настройки</h5>
+                            <div class="setting-item">
+                                <label>Имя системы:</label>
+                                <input type="text" id="systemName" value="FNX Chat">
+                            </div>
+                            <div class="setting-item">
+                                <label>Приветственное сообщение:</label>
+                                <textarea id="welcomeMessage">Добро пожаловать в FNX Chat!</textarea>
+                            </div>
+                            <div class="setting-item">
+                                <label>Максимум пользователей:</label>
+                                <input type="number" id="maxUsers" value="10000" min="100" max="1000000">
+                            </div>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <h5>Настройки чата</h5>
+                            <div class="setting-item">
+                                <label>
+                                    <input type="checkbox" id="allowVoiceMessages" checked>
+                                    Разрешить голосовые сообщения
+                                </label>
+                            </div>
+                            <div class="setting-item">
+                                <label>
+                                    <input type="checkbox" id="allowFileSharing" checked>
+                                    Разрешить обмен файлами
+                                </label>
+                            </div>
+                            <div class="setting-item">
+                                <label>
+                                    <input type="checkbox" id="allowGroupCreation" checked>
+                                    Разрешить создание групп
+                                </label>
+                            </div>
+                            <div class="setting-item">
+                                <label>
+                                    <input type="checkbox" id="allowChannels" checked>
+                                    Разрешить каналы
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <div class="setting-group">
+                            <h5>Безопасность</h5>
+                            <div class="setting-item">
+                                <label>
+                                    <input type="checkbox" id="requireEmail" checked>
+                                    Требовать email при регистрации
+                                </label>
+                            </div>
+                            <div class="setting-item">
+                                <label>
+                                    <input type="checkbox" id="twoFactorAuth" checked>
+                                    Двухфакторная аутентификация
+                                </label>
+                            </div>
+                            <div class="setting-item">
+                                <label>
+                                    <input type="checkbox" id="autoBanSpam" checked>
+                                    Автобан спамеров
+                                </label>
+                            </div>
+                        </div>
+                        
+                        <button class="save-settings-btn" onclick="saveSystemSettings()">
+                            <i class="fas fa-save"></i> Сохранить все настройки
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Логи -->
+            <div class="admin-tab-content" id="logsTab">
+                <div class="admin-section">
+                    <h4><i class="fas fa-clipboard-list"></i> Логи системы</h4>
+                    <div class="log-controls">
+                        <div class="log-filter">
+                            <select id="logType">
+                                <option value="all">Все логи</option>
+                                <option value="error">Ошибки</option>
+                                <option value="warning">Предупреждения</option>
+                                <option value="info">Информация</option>
+                                <option value="user">Действия пользователей</option>
+                                <option value="system">Системные</option>
+                            </select>
+                            <input type="date" id="logDate">
+                            <button class="filter-btn" onclick="filterLogs()">Фильтр</button>
+                        </div>
+                        <div class="log-actions">
+                            <button class="admin-control" onclick="clearLogs()">
+                                <i class="fas fa-trash"></i> Очистить логи
+                            </button>
+                            <button class="admin-control" onclick="exportLogs()">
+                                <i class="fas fa-download"></i> Экспорт логов
+                            </button>
+                        </div>
+                    </div>
+                    <div class="log-viewer" id="logViewer">
+                        <pre id="logContent">Логи загружаются...</pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="admin-footer">
+            <div class="system-info">
+                <span>Система: <span id="systemLoad">0%</span></span>
+                <span>Память: <span id="systemMemory">0 MB</span></span>
+                <span>Время работы: <span id="uptime">0д 0ч 0м</span></span>
+            </div>
+            <button class="refresh-btn" onclick="refreshAdminPanel()">
+                <i class="fas fa-sync-alt"></i> Обновить
+            </button>
+        </div>
+    </div>
+
+    <!-- Модальные окна -->
+    <div class="modal" id="newChatModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-plus-circle"></i> Новый чат</h3>
+                <button class="close-modal" onclick="closeNewChatModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="chat-type-selector">
+                    <button class="chat-type-btn active" onclick="selectChatType('private')">
+                        <i class="fas fa-user"></i> Личный чат
+                    </button>
+                    <button class="chat-type-btn" onclick="selectChatType('group')">
+                        <i class="fas fa-user-friends"></i> Группа
+                    </button>
+                    <button class="chat-type-btn" onclick="selectChatType('channel')">
+                        <i class="fas fa-broadcast-tower"></i> Канал
+                    </button>
+                </div>
+                
+                <div class="chat-form active" id="privateChatForm">
+                    <div class="form-group">
+                        <label>Найти пользователя:</label>
+                        <div class="search-user">
+                            <input type="text" id="contactUsername" placeholder="Имя пользователя или email">
+                            <button type="button" onclick="searchUser()">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                        <div class="search-results" id="userSearchResults"></div>
+                    </div>
+                    <button class="modal-btn" onclick="createPrivateChat()">
+                        <i class="fas fa-comment"></i> Начать чат
+                    </button>
+                </div>
+                
+                <div class="chat-form" id="groupChatForm" style="display: none;">
+                    <div class="form-group">
+                        <label>Название группы:</label>
+                        <input type="text" id="groupName" placeholder="Название группы">
+                    </div>
+                    <div class="form-group">
+                        <label>Описание:</label>
+                        <textarea id="groupDescription" placeholder="Описание группы"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Добавить участников:</label>
+                        <div class="member-selector" id="groupMemberSelector"></div>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="groupPublic" checked>
+                            Публичная группа
+                        </label>
+                    </div>
+                    <button class="modal-btn" onclick="createGroupChat()">
+                        <i class="fas fa-plus-circle"></i> Создать группу
+                    </button>
+                </div>
+                
+                <div class="chat-form" id="channelChatForm" style="display: none;">
+                    <div class="form-group">
+                        <label>Название канала:</label>
+                        <input type="text" id="channelName" placeholder="Название канала">
+                    </div>
+                    <div class="form-group">
+                        <label>Описание:</label>
+                        <textarea id="channelDescription" placeholder="Описание канала"></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="channelPublic" checked>
+                            Публичный канал
+                        </label>
+                    </div>
+                    <div class="form-group">
+                        <label>
+                            <input type="checkbox" id="channelComments">
+                            Разрешить комментарии
+                        </label>
+                    </div>
+                    <button class="modal-btn" onclick="createChannelChat()">
+                        <i class="fas fa-broadcast-tower"></i> Создать канал
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Модальное окно профиля -->
+    <div class="modal" id="profileModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3><i class="fas fa-user"></i> Ваш профиль</h3>
+                <button class="close-modal" onclick="closeProfileModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="profile-header">
+                    <div class="user-avatar large" id="modalUserAvatar" onclick="changeAvatar()">U</div>
+                    <div class="profile-info">
+                        <h3 id="modalUserName">Пользователь</h3>
+                        <p class="user-status" id="modalUserStatus">
+                            <i class="fas fa-circle"></i> Онлайн
+                        </p>
+                        <p class="user-id" id="modalUserId">ID: user_001</p>
+                    </div>
+                </div>
+                
+                <div class="profile-details" id="profileDetails">
+                    <div class="detail-item">
+                        <i class="fas fa-envelope"></i>
+                        <span id="modalUserEmail">email@example.com</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-phone"></i>
+                        <span id="modalUserPhone">Не указан</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-map-marker-alt"></i>
+                        <span id="modalUserLocation">Не указано</span>
+                    </div>
+                    <div class="detail-item">
+                        <i class="fas fa-calendar"></i>
+                        <span id="modalUserJoinDate">Зарегистрирован: 01.01.2024</span>
+                    </div>
+                </div>
+                
+                <div class="profile-stats">
+                    <div class="stat">
+                        <h4 id="modalUserMessages">0</h4>
+                        <p>Сообщений</p>
+                    </div>
+                    <div class="stat">
+                        <h4 id="modalUserGroups">0</h4>
+                        <p>Групп</p>
+                    </div>
+                    <div class="stat">
+                        <h4 id="modalUserContacts">0</h4>
+                        <p>Контактов</p>
+                    </div>
+                </div>
+                
+                <div class="profile-actions">
+                    <button class="profile-btn" onclick="changeAvatar()">
+                        <i class="fas fa-user-edit"></i> Изменить аватар
+                    </button>
+                    <button class="profile-btn" onclick="changeUsername()">
+                        <i class="fas fa-edit"></i> Изменить имя
+                    </button>
+                    <button class="profile-btn" onclick="editProfile()">
+                        <i class="fas fa-user-cog"></i> Редактировать профиль
+                    </button>
+                    <button class="profile-btn" onclick="changePassword()">
+                        <i class="fas fa-key"></i> Сменить пароль
+                    </button>
+                    <button class="profile-btn" onclick="showPrivacySettings()">
+                        <i class="fas fa-shield-alt"></i> Настройки приватности
+                    </button>
+                    <button class="profile-btn logout-btn" onclick="logout()">
+                        <i class="fas fa-sign-out-alt"></i> Выйти
+                    </button>
+                </div>
+                
+                <div class="integration-section">
+                    <h4><i class="fas fa-plug"></i> Интеграции</h4>
+                    <button class="integration-btn telegram" onclick="registerWithTelegram()">
+                        <i class="fab fa-telegram"></i>
+                        <span id="telegramStatus">Подключить Telegram</span>
+                    </button>
+                    <button class="integration-btn whatsapp" onclick="syncWithWhatsApp()">
+                        <i class="fab fa-whatsapp"></i>
+                        <span id="whatsappStatus">Синхронизировать WhatsApp</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Настройки -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content wide">
+            <div class="modal-header">
+                <h3><i class="fas fa-cog"></i> Настройки</h3>
+                <button class="close-modal" onclick="closeSettingsModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="settings-tabs">
+                    <button class="settings-tab active" onclick="showSettingsTab('general')">
+                        <i class="fas fa-sliders-h"></i> Основные
+                    </button>
+                    <button class="settings-tab" onclick="showSettingsTab('notifications')">
+                        <i class="fas fa-bell"></i> Уведомления
+                    </button>
+                    <button class="settings-tab" onclick="showSettingsTab('privacy')">
+                        <i class="fas fa-shield-alt"></i> Приватность
+                    </button>
+                    <button class="settings-tab" onclick="showSettingsTab('chat')">
+                        <i class="fas fa-comment"></i> Чат
+                    </button>
+                    <button class="settings-tab" onclick="showSettingsTab('appearance')">
+                        <i class="fas fa-paint-brush"></i> Внешний вид
+                    </button>
+                    <button class="settings-tab" onclick="showSettingsTab('advanced')">
+                        <i class="fas fa-code"></i> Дополнительно
+                    </button>
+                </div>
+                
+                <div class="settings-content">
+                    <div class="settings-tab-content active" id="generalTab">
+                        <!-- Настройки будут загружены здесь -->
+                    </div>
+                    <div class="settings-tab-content" id="notificationsTab"></div>
+                    <div class="settings-tab-content" id="privacyTab"></div>
+                    <div class="settings-tab-content" id="chatTab"></div>
+                    <div class="settings-tab-content" id="appearanceTab"></div>
+                    <div class="settings-tab-content" id="advancedTab"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="modal-btn secondary" onclick="resetSettings()">
+                    <i class="fas fa-undo"></i> Сбросить настройки
+                </button>
+                <button class="modal-btn" onclick="saveSettings()">
+                    <i class="fas fa-save"></i> Сохранить изменения
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Уведомление -->
+    <div class="notification" id="notification">
+        <div class="notification-icon">
+            <i class="fas fa-bell" id="notificationIcon"></i>
+        </div>
+        <div class="notification-content">
+            <div id="notificationTitle">Уведомление</div>
+            <div id="notificationText">Текст уведомления</div>
+        </div>
+        <button class="notification-close" onclick="closeNotification()">
+            <i class="fas fa-times"></i>
+        </button>
+        <div class="notification-progress"></div>
+    </div>
+
+    <!-- Уведомления панель -->
+    <div class="notifications-panel" id="notificationsPanel">
+        <div class="notifications-header">
+            <h3><i class="fas fa-bell"></i> Уведомления</h3>
+            <div class="notifications-actions">
+                <button class="action-btn" onclick="markAllNotificationsRead()">
+                    <i class="fas fa-check-double"></i> Прочитать все
+                </button>
+                <button class="action-btn" onclick="clearAllNotifications()">
+                    <i class="fas fa-trash"></i> Очистить все
+                </button>
+            </div>
+        </div>
+        <div class="notifications-list" id="notificationsList"></div>
+        <div class="notifications-footer">
+            <a href="#" onclick="showNotificationSettings()">Настройки уведомлений</a>
+        </div>
+    </div>
+
+    <!-- Загрузка -->
+    <div class="loading" id="loadingScreen">
+        <div class="loader-container">
+            <div class="loader"></div>
+            <div class="loader-text" id="loadingText">Загрузка...</div>
+            <div class="loader-progress">
+                <div class="progress-bar">
+                    <div class="progress-fill" id="loadingProgress"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Контекстное меню -->
+    <div class="context-menu" id="contextMenu" style="display: none;"></div>
+
+    <!-- Звонок -->
+    <div class="call-modal" id="callModal" style="display: none;"></div>
+
+    <!-- Голосовое сообщение -->
+    <div class="voice-recorder" id="voiceRecorder" style="display: none;"></div>
+
+    <!-- Подсказки -->
+    <div class="hint-container" id="hintContainer"></div>
+
+    <script src="UserBase.js"></script>
+    <script src="auth.js"></script>
+    <script src="chat.js"></script>
+    <script>
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', function() {
+            // Проверяем поддержку localStorage
+            if (!localStorage) {
+                alert('Ваш браузер не поддерживает localStorage. Приложение не будет работать корректно.');
+                return;
+            }
+            
+            // Инициализация темной темы
+            if (!localStorage.getItem('fnx_theme')) {
+                localStorage.setItem('fnx_theme', 'red');
+            }
+            
+            // Проверка первого запуска
+            const firstRun = localStorage.getItem('fnx_first_run');
+            if (!firstRun) {
+                localStorage.setItem('fnx_first_run', 'true');
+                showWelcomeTour();
+            }
+            
+            // Обновление счетчиков каждые 30 секунд
+            setInterval(updateCounters, 30000);
+            
+            // Проверка обновлений
+            checkForUpdates();
+        });
+        
+        function showWelcomeTour() {
+            setTimeout(() => {
+                showNotification('Добро пожаловать!', 'Добро пожаловать в FNX Chat v2.0! Нажмите на кнопку "Обучение" для быстрого старта.');
+            }, 2000);
+        }
+        
+        function updateCounters() {
+            // Обновление счетчиков онлайн, сообщений и т.д.
+            if (typeof updateOnlineCount === 'function') {
+                updateOnlineCount();
+            }
+            if (typeof updateMessageCount === 'function') {
+                updateMessageCount();
+            }
+        }
+        
+        function checkForUpdates() {
+            // Проверка обновлений приложения
+            const lastUpdateCheck = localStorage.getItem('fnx_last_update_check');
+            const now = Date.now();
+            
+            if (!lastUpdateCheck || now - lastUpdateCheck > 86400000) { // Раз в день
+                localStorage.setItem('fnx_last_update_check', now.toString());
+                // Здесь можно добавить проверку обновлений с сервера
+            }
+        }
+        
+        // Глобальные функции для быстрого доступа
+        window.showNotification = function(title, text, type = 'info', duration = 3000) {
+            const notification = document.getElementById('notification');
+            const titleEl = document.getElementById('notificationTitle');
+            const textEl = document.getElementById('notificationText');
+            const iconEl = document.getElementById('notificationIcon');
+            
+            if (titleEl) titleEl.textContent = title;
+            if (textEl) textEl.textContent = text;
+            
+            // Устанавливаем иконку в зависимости от типа
+            const icons = {
+                'info': 'fa-info-circle',
+                'success': 'fa-check-circle',
+                'warning': 'fa-exclamation-triangle',
+                'error': 'fa-times-circle'
+            };
+            
+            if (iconEl) {
+                iconEl.className = 'fas ' + (icons[type] || 'fa-bell');
+            }
+            
+            // Устанавливаем цвет
+            notification.className = 'notification ' + type;
+            
+            notification.style.display = 'flex';
+            
+            // Автоматическое скрытие
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, duration);
+            
+            // Анимация прогресса
+            const progress = notification.querySelector('.notification-progress');
+            if (progress) {
+                progress.style.animation = `progress ${duration}ms linear`;
+            }
+        };
+        
+        window.closeNotification = function() {
+            document.getElementById('notification').style.display = 'none';
+        };
+        
+        window.toggleNotifications = function() {
+            const panel = document.getElementById('notificationsPanel');
+            panel.classList.toggle('active');
+        };
+        
+        window.showSettings = function() {
+            document.getElementById('settingsModal').style.display = 'flex';
+        };
+        
+        window.closeSettingsModal = function() {
+            document.getElementById('settingsModal').style.display = 'none';
+        };
+        
+        window.showQuickStart = function() {
+            showNotification('Быстрый старт', '1. Добавьте контакты\n2. Создайте группу\n3. Настройте уведомления\n4. Исследуйте функции!');
+        };
+        
+        window.showTutorial = function() {
+            showNotification('Обучение', 'Откройте настройки → Дополнительно → Обучение для просмотра полного руководства.');
+        };
+        
+        window.showForgotPassword = function() {
+            const email = prompt('Введите ваш email для восстановления пароля:');
+            if (email) {
+                showNotification('Восстановление', 'Инструкция отправлена на ' + email);
+            }
+        };
+        
+        window.showTerms = function() {
+            alert('Условия использования FNX Chat:\n\n1. Не спамить\n2. Уважать других пользователей\n3. Не нарушать законы\n4. Сохранять конфиденциальность');
+        };
+        
+        window.quickRegister = function(type) {
+            const names = {
+                'user': ['Алексей', 'Мария', 'Дмитрий', 'Анна', 'Сергей'],
+                'tester': ['Тестер1', 'Тестер2', 'Тестер3', 'Багхантер', 'Квалёр']
+            };
+            
+            const randomName = names[type][Math.floor(Math.random() * names[type].length)];
+            const randomNum = Math.floor(Math.random() * 1000);
+            const username = `${randomName}${randomNum}`;
+            const password = 'test123';
+            
+            document.getElementById('regUsername').value = username;
+            document.getElementById('regPassword').value = password;
+            document.getElementById('regConfirmPassword').value = password;
+            
+            showNotification('Быстрая регистрация', `Имя: ${username}\nПароль: ${password}`);
+        };
+        
+        // CSS анимации
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes progress {
+                from { width: 100%; }
+                to { width: 0%; }
+            }
+            
+            .notification.progress .notification-progress {
+                position: absolute;
+                bottom: 0;
+                left: 0;
+                height: 3px;
+                background: var(--primary);
+                animation: progress 3s linear;
+            }
+            
+            .notification.info {
+                border-left-color: var(--primary);
+            }
+            
+            .notification.success {
+                border-left-color: #00cc66;
+            }
+            
+            .notification.warning {
+                border-left-color: #ff9900;
+            }
+            
+            .notification.error {
+                border-left-color: #ff003c;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
